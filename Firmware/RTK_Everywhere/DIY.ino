@@ -120,12 +120,14 @@ int diyCheckPins(bool print)
                                  pins[i].pin);
                 problems++;
             }
-        if ((pins[i].pin == 1 || pins[i].pin == 3) && CONFIG_IDF_TARGET_ESP32)
+#if CONFIG_IDF_TARGET_ESP32
+        if (pins[i].pin == 1 || pins[i].pin == 3)
         {
             if (print)
                 systemPrintf("DIY pin warning: %s on GPIO%d shares UART0 with the serial console\r\n", pins[i].name,
                              pins[i].pin);
         }
+#endif
     }
     return problems;
 }
