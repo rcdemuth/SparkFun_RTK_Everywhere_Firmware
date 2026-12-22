@@ -27,13 +27,10 @@ $RECYCLE.BIN/
 *.msm
 *.msp
 
-# =========================
-# Operating System Files
-# =========================
-
+# ==================# Operating System Files
+# ==================
 # OSX
-# =========================
-
+# ==================
 .DS_Store
 .AppleDouble
 .LSOverride
@@ -49,10 +46,8 @@ Icon
 .Spotlight-V100
 .Trashes
 
-# =========================
-# Linux Files
-# =========================
-
+# ==================# Linux Files
+# ==================
 # Build files
 Firmware/Test\ Sketches/*/build/*
 Firmware/Test\ Sketches/*/*/build/*
@@ -80,3 +75,11 @@ File_to_Hex_Data_Array
 node_modules/
 dist/
 .DS_Store
+# Python bytecode caches
+__pycache__/
+
+# Generated per-build config and local build output
+Firmware/RTK_Everywhere/user_config.h
+Firmware/RTK_Everywhere/build/
+build/
+.arduino/
