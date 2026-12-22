@@ -20,16 +20,23 @@ void gnssStatusLedBlink()
         digitalWrite(pin_gnssStatusLED, !digitalRead(pin_gnssStatusLED));
 }
 
+// DIY builder: some boards (CYD RGB LED) are active low
+static inline uint8_t bluetoothLedLevel(bool on)
+{
+    bool activeLow = (productVariant == RTK_DIY) && settings.diyStatusLedActiveLow;
+    return (on != activeLow) ? HIGH : LOW;
+}
+
 void bluetoothLedOn()
 {
     if (pin_bluetoothStatusLED != PIN_UNDEFINED)
-        digitalWrite(pin_bluetoothStatusLED, HIGH);
+        digitalWrite(pin_bluetoothStatusLED, bluetoothLedLevel(true));
 }
 
 void bluetoothLedOff()
 {
     if (pin_bluetoothStatusLED != PIN_UNDEFINED)
-        digitalWrite(pin_bluetoothStatusLED, LOW);
+        digitalWrite(pin_bluetoothStatusLED, bluetoothLedLevel(false));
 }
 
 void bluetoothLedBlink()

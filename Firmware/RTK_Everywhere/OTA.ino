@@ -59,8 +59,8 @@ static const int otaRequestTypeNameEntries = sizeof(otaRequestTypeName) / sizeof
 #define OTA_BUFFER_BYTES        (16 * 1024)
 
 const char * otaGhRawCert = GITHUB_RAW_PUBLIC_CERT;
-const char * otaGithubRaw = "https://raw.githubusercontent.com/sparkfun/SparkFun_RTK_Everywhere_Firmware_Binaries";
-const char * otaRawBranch = "/main";
+const char * otaGithubRaw = OTA_GITHUB_RAW_BASE;   // DIY fork: this repository, not SparkFun
+const char * otaRawBranch = OTA_GITHUB_RAW_BRANCH; // Filled by CI from GitHub releases
 
 //----------------------------------------
 // Locals

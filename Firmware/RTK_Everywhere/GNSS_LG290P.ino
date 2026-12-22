@@ -741,6 +741,8 @@ uint32_t GNSS_LG290P::getDataBaudRate()
         // This is nicknamed the DATA port
         dataUart = 3;
     }
+    else if (productVariant == RTK_DIY)
+        return (0); // DIY: no dedicated DATA port on the receiver
     else
         systemPrintln("getDataBaudRate: Uncaught platform");
 
@@ -778,6 +780,8 @@ bool GNSS_LG290P::setBaudRateData(uint32_t baud)
                 // This is nicknamed the DATA port
                 return (setBaudRate(3, baud));
             }
+            else if (productVariant == RTK_DIY)
+                return (true); // DIY: no dedicated DATA port
             else
                 systemPrintln("setBaudRateData: Uncaught platform");
         }
@@ -806,6 +810,12 @@ uint32_t GNSS_LG290P::getRadioBaudRate()
         // UART1 of the LG290P is connected to SW, which is connected to ESP32 UART0
         // Not really used at this time but available for configuration
         radioUart = 1;
+    }
+    else if (productVariant == RTK_DIY)
+    {
+        if (settings.diyGnssRadioUart == 0)
+            return (0);
+        radioUart = settings.diyGnssRadioUart;
     }
     else
         systemPrintln("getRadioBaudRate: Uncaught platform");
@@ -842,6 +852,12 @@ bool GNSS_LG290P::setBaudRateRadio(uint32_t baud)
                 // UART1 of the LG290P is connected to SW, which is connected to ESP32 UART0
                 // Not really used at this time but available for configuration
                 radioUart = 1;
+            }
+            else if (productVariant == RTK_DIY)
+            {
+                if (settings.diyGnssRadioUart == 0)
+                    return (true); // No radio wired
+                radioUart = settings.diyGnssRadioUart;
             }
             else
                 systemPrintln("setBaudRateRadio: Uncaught platform");
@@ -2059,6 +2075,8 @@ bool GNSS_LG290P::setBaudRateComm(uint32_t baud)
                 // UART2 of the LG290P is connected to the ESP (UART2) for the main configuration
                 commUart = 2;
             }
+            else if (productVariant == RTK_DIY)
+                commUart = diyGnssEspUart(); // DIY: the UART the user wired to the ESP32
             else
                 systemPrintln("setBaudRateComm: Uncaught platform");
 
@@ -2089,6 +2107,8 @@ uint32_t GNSS_LG290P::getCommBaudRate()
         // UART2 of the LG290P is connected to the ESP (UART2) for the main configuration
         commUart = 2;
     }
+    else if (productVariant == RTK_DIY)
+        commUart = diyGnssEspUart();
     else
         systemPrintln("getCommBaudRate: Uncaught platform");
 
@@ -2347,6 +2367,13 @@ bool GNSS_LG290P::setMessagesNMEA()
                 else if (productVariant == RTK_TORCH_X2)
                 {
                     if ((portNumber == 1) && (settings.enableNmeaOnRadio == false))
+                        msgRate = 0;
+                }
+                else if (productVariant == RTK_DIY)
+                {
+                    // Disable NMEA on the radio UART (if one is wired) unless the user asked for it
+                    if ((settings.diyGnssRadioUart != 0) && (portNumber == settings.diyGnssRadioUart) &&
+                        (settings.enableNmeaOnRadio == false))
                         msgRate = 0;
                 }
                 else
@@ -3733,6 +3760,8 @@ uint8_t lg290pGetESP32Port()
             // UART2 of the LG290P is connected directly to ESP32
             uart = 2;
         }
+        else if (productVariant == RTK_DIY)
+            uart = diyGnssEspUart(); // DIY: the UART the user wired to the ESP32
         else
             // This should never appear...
             systemPrintln("lg290pGetESP32Port: Uncaught LG290P platform");

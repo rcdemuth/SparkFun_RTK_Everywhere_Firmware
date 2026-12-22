@@ -1190,7 +1190,8 @@ static uint8_t chargerStatState = CHARGER_STAT_UNKNOWN;
 
 bool chargerStatPresent()
 {
-    return ((productVariant == RTK_FACET_FP) && (pin_powerAdapterDetect != PIN_UNDEFINED));
+    // DIY: charger STAT pin (TP4056/BQ24074/MCP73831 style, low = charging) wired to diyPinChargerStat
+    return (((productVariant == RTK_FACET_FP) || (productVariant == RTK_DIY)) && (pin_powerAdapterDetect != PIN_UNDEFINED));
 }
 
 const char *chargerStatName()
@@ -1267,6 +1268,7 @@ void chargerStatUpdate()
 void updateBattery()
 {
     chargerStatUpdate();
+    diyBatteryUpdate(); // DIY builder: battery voltage divider when no fuel gauge
 
     if (online.batteryFuelGauge == true)
     {
@@ -2510,6 +2512,11 @@ void gpioGnssBoot()
     {
         digitalWrite(pin_GNSS_Reset, HIGH); // Tell LG290P to boot
     }
+    else if (productVariant == RTK_DIY)
+    {
+        if (pin_GNSS_Reset != PIN_UNDEFINED)
+            digitalWrite(pin_GNSS_Reset, HIGH); // DIY: active low reset released
+    }
     else
         systemPrintln("Uncaught gnssBoot()");
 }
@@ -2534,6 +2541,11 @@ void gpioGnssReset()
     else if (productVariant == RTK_POSTCARD)
     {
         digitalWrite(pin_GNSS_Reset, LOW); // Tell LG290P to reset
+    }
+    else if (productVariant == RTK_DIY)
+    {
+        if (pin_GNSS_Reset != PIN_UNDEFINED)
+            digitalWrite(pin_GNSS_Reset, LOW);
     }
     else
         systemPrintln("Uncaught gpioGnssReset()");

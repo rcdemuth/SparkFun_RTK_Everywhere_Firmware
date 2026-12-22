@@ -122,6 +122,30 @@ const GNSS_SUPPORT_ROUTINES gnssSupportRoutines[] =
         zedSettingsToFile,      // _settingToFile
     },
 #endif // COMPILE_ZED
+#ifdef COMPILE_UM980
+    // DIY builder: UM980 / UM981 / UM981S / UM982 detection. The settings routines stay on the "UM980"
+    // entry above, so this entry only detects and creates the class.
+    {
+        "UM98x",               // name
+        "U",                   // gnssModelIdentifier
+        GNSS_RECEIVER_UM980,   // _receiver
+        um980IsPresentDiy,     // _present: only true on RTK_DIY
+        3,                     // _presentPriority: after LG290P, F9P, X20P (I2C tests are fast)
+        um980NewClassDiy,      // _newClass
+        nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+    },
+#endif // COMPILE_UM980
+#ifdef COMPILE_GNSS_GENERIC
+    {
+        "NMEA receiver",       // name
+        "N",                   // gnssModelIdentifier
+        GNSS_RECEIVER_GENERIC, // _receiver
+        nullptr,               // _present: never auto-detected, chosen with diyGnssType
+        -1,                    // _presentPriority
+        genericNewClass,       // _newClass
+        nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+    },
+#endif // COMPILE_GNSS_GENERIC
 };
 #define GNSS_SUPPORT_ROUTINES_ENTRIES (sizeof(gnssSupportRoutines) / sizeof(gnssSupportRoutines[0]))
 
@@ -1046,11 +1070,15 @@ bool gnssDetectReceiverType()
     int index;
     bool ranDetection;
 
-    // Currently only the Facet FP requires GNSS receiver detection
-    if (productVariant != RTK_FACET_FP)
+    // Facet FP and the DIY builder require GNSS receiver detection
+    if ((productVariant != RTK_FACET_FP) && (productVariant != RTK_DIY))
         return true;
 
-    if (gpioExpanderDetectGnss() == true)
+    // DIY: a receiver chosen in settings skips auto-detection
+    if (productVariant == RTK_DIY)
+        diyGnssPrepareDetect();
+
+    if ((productVariant == RTK_DIY) || (gpioExpanderDetectGnss() == true))
     {
         gpioGnssBoot(); // Tell GNSS to run
 
@@ -1130,7 +1158,11 @@ bool gnssDetectReceiverType()
     // more than once, you get a really obscure linker error and your compilation
     // will fail... The code above has been rearranged so we only need to use it once.
     gnss = (GNSS *)new GNSS_None();
-    systemPrintln("Failed to detect or identify a Flex module.");
+    if (productVariant == RTK_DIY)
+        systemPrintln("DIY: no GNSS receiver detected. Check wiring and baud, or pick the receiver in Web Config "
+                      "(DIY Hardware > GNSS receiver) or with $SPSET,diyGnssType,<n>");
+    else
+        systemPrintln("Failed to detect or identify a Flex module.");
     settings.enablePrintBatteryMessages = true; // Print _something_ to the console
     displayGNSSAutodetectFailed(2000);
     return true;

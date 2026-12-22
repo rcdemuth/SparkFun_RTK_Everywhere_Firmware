@@ -98,9 +98,33 @@ static bool tiltPositionGet(double *latitude, double *longitude, double *altitud
     return position.valid;
 }
 
+// DIY builder: let DiyTilt.ino publish a tip position through the same path as the IM19
+void tiltPositionPublish(double latitude, double longitude, double altitude)
+{
+    portENTER_CRITICAL(&tiltPositionLock);
+    tiltPosition.latitude = latitude;
+    tiltPosition.longitude = longitude;
+    tiltPosition.altitude = altitude;
+    tiltPosition.valid = true;
+    portEXIT_CRITICAL(&tiltPositionLock);
+}
+
+void tiltPositionClear()
+{
+    tiltPositionInvalidate();
+}
+
 // Tilt compensation sensor state machine
 void tiltUpdate()
 {
+#ifdef COMPILE_DIY_TILT
+    if (present.imu_diy)
+    {
+        diyTiltUpdate(); // Low-cost IMU + GNSS fusion, or UM981S internal tilt
+        return;
+    }
+#endif // COMPILE_DIY_TILT
+
     // If the user has disabled the device, shut it down
     if (settings.enableTiltCompensation == false && tiltState != TILT_DISABLED)
     {
@@ -423,7 +447,8 @@ void beginTilt()
     delay(25);
 
     // Set the LEVER_ARM(2) distance of the antenna ARP from the IMU
-    result &= tiltSensor->sendCommand(variantHousingProperties->leverArm);
+    if (strlen(variantHousingProperties->leverArm) > 0) // DIY builds have no factory lever arm
+        result &= tiltSensor->sendCommand(variantHousingProperties->leverArm);
 
     delay(25);
 
@@ -442,7 +467,10 @@ void beginTilt()
     delay(25);
 
     // Configure interface type
-    result &= tiltSensor->sendCommand(variantHousingProperties->gnssCard);
+    if (productVariant == RTK_DIY)
+        result &= tiltSensor->sendCommand(present.gnss_um980 ? "GNSS_CARD=UNICORE" : "GNSS_CARD=OEM");
+    else
+        result &= tiltSensor->sendCommand(variantHousingProperties->gnssCard);
 
     // Configure as tilt measurement mode
     result &= tiltSensor->sendCommand("WORK_MODE=408"); // From stock firmware
@@ -1032,6 +1060,10 @@ void tiltDetect()
 
     // Only test housings that may have a tilt sensor on board
     if (variantHousingProperties->tiltPossible == false)
+        return;
+
+    // DIY builder: the IMU is chosen in settings (diyImuType), never auto-detected by rebooting
+    if (productVariant == RTK_DIY)
         return;
 
     // Skip test if previously detected as present

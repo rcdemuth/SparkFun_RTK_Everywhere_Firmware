@@ -100,6 +100,11 @@ void identifyBoard()
     getMacAddresses(btMACAddress, "btMACAddress", ESP_MAC_BT, true);
     getMacAddresses(ethernetMACAddress, "ethernetMACAddress", ESP_MAC_ETH, true);
 
+#ifdef DIY_BOARD
+    // DIY builder: the board was chosen at compile time (Board_Profiles.h). Skip the SparkFun ID tests.
+    productVariant = RTK_DIY;
+#endif // DIY_BOARD
+
     // First, test for devices that do not have ID resistors
     if (productVariant == RTK_UNKNOWN)
     {
@@ -666,6 +671,13 @@ void beginBoard()
         // GNSS receiver type is determined later in gnssDetectReceiverType()
     }
 
+    else if (productVariant == RTK_DIY)
+    {
+        // DIY builder: pins come from settings (defaults in Board_Profiles.h) and are applied by
+        // diyApplySettings() once the settings file is loaded. GNSS type is found by gnssDetectReceiverType().
+        diyBeginBoard();
+    }
+
     else if (productVariant == RTK_TORCH_X2)
     {
         // Specify the GNSS radio
@@ -1117,6 +1129,10 @@ void forceGnssCommunicationRate(uint32_t &platformGnssCommunicationRate)
             // If we don't know the GNSS receiver, default to 115200
             platformGnssCommunicationRate = 115200;
         }
+    }
+    else if (productVariant == RTK_DIY)
+    {
+        platformGnssCommunicationRate = diyGnssCommunicationRate();
     }
     else
     {
@@ -1923,6 +1939,13 @@ bool beginI2C()
     if (present.i2c0BusSpeed_400 == true)
         bus0speed = 400;
 
+    if ((productVariant == RTK_DIY) && (pin_I2C0_SDA == PIN_UNDEFINED || pin_I2C0_SCL == PIN_UNDEFINED))
+    {
+        // DIY boards may have no I2C bus (BlueSMiRF, CYD without rework)
+        systemPrintln("DIY: no I2C pins assigned, I2C devices disabled");
+        online.i2c = false;
+        return false;
+    }
     if (pin_I2C0_SDA == PIN_UNDEFINED || pin_I2C0_SCL == PIN_UNDEFINED)
         reportFatalError("Illegal I2C0 pin assignment.");
     // i2cBusEnumerate will print if initialization fails or no devices are detected

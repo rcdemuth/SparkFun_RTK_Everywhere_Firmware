@@ -1300,7 +1300,7 @@ void assembleDeviceName()
     char gnssModelIdentifier[2] = {0};
     char tiltIdentifier[3] = {0};
 
-    if (productVariant == RTK_FACET_FP)
+    if ((productVariant == RTK_FACET_FP) || (productVariant == RTK_DIY))
     {
         // Extract the GNSS gnssModelIdentifier
         for (int index = 0; index < GNSS_SUPPORT_ROUTINES_ENTRIES; index++)

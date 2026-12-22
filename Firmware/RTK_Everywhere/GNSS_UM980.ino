@@ -65,6 +65,22 @@ void GNSS_UM980::baseRtcmLowDataRate()
 //----------------------------------------
 // Connect to GNSS and identify particulars
 //----------------------------------------
+//----------------------------------------
+// The UM980 COM port connected to the ESP32: COM3 on the Torch, the user's choice on DIY builds
+//----------------------------------------
+const char *um980EspPort()
+{
+    static char port[5] = "COM3";
+    if (productVariant == RTK_DIY)
+        snprintf(port, sizeof(port), "COM%d", diyGnssEspUart());
+    return port;
+}
+
+bool GNSS_UM980::sendRawCommand(const char *command, uint16_t maxWaitMs)
+{
+    return (online.gnss && _um980) ? _um980->sendCommand(command, maxWaitMs) : false;
+}
+
 void GNSS_UM980::begin()
 {
     // During identifyBoard(), the GNSS UART and DR pins are set
@@ -1615,11 +1631,15 @@ bool GNSS_UM980::setBaudRate(uint8_t uartNumber, uint32_t baudRate)
 //----------------------------------------
 bool GNSS_UM980::setBaudRateComm(uint32_t baudRate)
 {
+    if (productVariant == RTK_DIY)
+        return (setBaudRate(diyGnssEspUart(), baudRate)); // DIY: the COM port wired to the ESP32
     return (setBaudRate(3, baudRate));
 }
 
 bool GNSS_UM980::setBaudRateData(uint32_t baudRate)
 {
+    if (productVariant == RTK_DIY)
+        return true; // DIY: no dedicated DATA port
     return (setBaudRate(1, baudRate)); // The DATA port on the Torch is the USB C connector
 }
 
@@ -1824,7 +1844,7 @@ bool GNSS_UM980::setMessagesNMEA()
                 rate = 1.0;
 
             // If any one of the commands fails, report failure overall
-            response &= _um980->setNMEAPortMessage(umMessagesNMEA[messageNumber].msgTextName, "COM3", rate);
+            response &= _um980->setNMEAPortMessage(umMessagesNMEA[messageNumber].msgTextName, um980EspPort(), rate);
 
             if (response == false)
             {
@@ -1855,7 +1875,7 @@ bool GNSS_UM980::setMessagesNMEA()
         if (pointPerfectServiceUsesKeys() ||
             (settings.enableNtripClient == true && settings.ntripClient_TransmitGGA == true))
         {
-            response &= _um980->setNMEAPortMessage("GPGGA", "COM3", 1);
+            response &= _um980->setNMEAPortMessage("GPGGA", um980EspPort(), 1);
         }
     }
 
@@ -1863,7 +1883,7 @@ bool GNSS_UM980::setMessagesNMEA()
     {
         if (pointPerfectServiceUsesKeys())
         {
-            response &= _um980->setNMEAPortMessage("GPZDA", "COM3", 1);
+            response &= _um980->setNMEAPortMessage("GPZDA", um980EspPort(), 1);
         }
     }
 
@@ -1917,7 +1937,7 @@ bool GNSS_UM980::setMessagesRTCMBase()
         {
 
             // If any one of the commands fails, report failure overall
-            response &= _um980->setRTCMPortMessage(umMessagesRTCM[messageNumber].msgTextName, "COM3",
+            response &= _um980->setRTCMPortMessage(umMessagesRTCM[messageNumber].msgTextName, um980EspPort(),
                                                    settings.um980MessageRatesRTCMBase[messageNumber]);
 
             if (response == false)
@@ -1974,7 +1994,7 @@ bool GNSS_UM980::setMessagesRTCMRover()
     {
         if (settings.um980MessageRatesRTCMRover[messageNumber] > 0)
         {
-            response &= _um980->setRTCMPortMessage(umMessagesRTCM[messageNumber].msgTextName, "COM3",
+            response &= _um980->setRTCMPortMessage(umMessagesRTCM[messageNumber].msgTextName, um980EspPort(),
                                                    settings.um980MessageRatesRTCMRover[messageNumber]);
             if (response == false)
             {
@@ -2009,13 +2029,13 @@ bool GNSS_UM980::setMessagesRTCMRover()
     {
         // Force on any messages that are needed for PPL
         if (rtcm1019Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1019", "COM3", 1);
+            response &= _um980->setRTCMPortMessage("RTCM1019", um980EspPort(), 1);
         if (rtcm1020Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1020", "COM3", 1);
+            response &= _um980->setRTCMPortMessage("RTCM1020", um980EspPort(), 1);
         if (rtcm1042Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1042", "COM3", 1);
+            response &= _um980->setRTCMPortMessage("RTCM1042", um980EspPort(), 1);
         if (rtcm1046Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1046", "COM3", 1);
+            response &= _um980->setRTCMPortMessage("RTCM1046", um980EspPort(), 1);
     }
 
     if (response == true)
@@ -2178,11 +2198,15 @@ bool GNSS_UM980::reset()
     // Hardware reset the Torch in case UM980 is unresponsive
     if (productVariant == RTK_TORCH)
         digitalWrite(pin_GNSS_DR_Reset, LOW); // Tell UM980 and DR to reset
+    else if (productVariant == RTK_DIY)
+        gpioGnssReset(); // DIY: only if a reset pin is wired
 
     delay(500);
 
     if (productVariant == RTK_TORCH)
         digitalWrite(pin_GNSS_DR_Reset, HIGH); // Tell UM980 and DR to boot
+    else if (productVariant == RTK_DIY)
+        gpioGnssBoot();
 
     return true;
 }

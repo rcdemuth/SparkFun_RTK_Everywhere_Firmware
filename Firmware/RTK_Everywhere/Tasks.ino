@@ -1121,6 +1121,13 @@ void processUart1Message(SEMP_PARSE_STATE *parse, uint16_t type)
         }
     }
 
+#if defined(COMPILE_GNSS_GENERIC) || defined(COMPILE_DIY_TILT)
+    // DIY builder: GNSS_Generic position/fix state and DiyTilt observations (GGA, RMC, GST, heading, SLANTAPA)
+    if ((productVariant == RTK_DIY) &&
+        ((type == RTK_NMEA_PARSER_INDEX) || (type == RTK_UNICORE_HASH_PARSER_INDEX)))
+        diyNmeaTap((const char *)parse->buffer, parse->length);
+#endif
+
     // Handle LLA compensation due to tilt or outputTipAltitude setting
     if (type == RTK_NMEA_PARSER_INDEX)
     {

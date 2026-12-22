@@ -98,7 +98,7 @@ INDEXED_SUFFIX_TYPES = {
 # Firmware/RTK_Everywhere/menuCommands.ino).
 ALWAYS_SENT_NAMES = {"dynamicModel", "enableExtCorrRadio", "antennaPhaseCenter"}
 
-ALL_MODELS = ["EVK", "FacetX5", "Torch", "Postcard", "TX2", "FPM", "FPL", "FPX"]
+ALL_MODELS = ["EVK", "FacetX5", "Torch", "Postcard", "TX2", "FPM", "FPL", "FPX", "DIYN"]  # DIYN: DIY builder with a generic NMEA receiver
 
 # CSV field name -> (actual DOM element id, value transform applied to the resolved
 # default) for settings whose wire/display representation isn't the plain scalar
@@ -128,7 +128,7 @@ SPECIAL_DOM_MAPPING = {
 # setting is available on. Mirrors settingAvailableOnPlatform() in menuCommands.ino.
 FACET_FP_BUCKETS = {
     "NON": set(),
-    "ALL": {"FPM", "FPL", "FPX"},
+    "ALL": {"FPM", "FPL", "FPX", "DIYN"},  # DIYN: DIY fork, generic receiver sees the ALL settings
     "L29": {"FPL"},
     "MX5": {"FPM"},
     "ZED": {"FPX"},  # F9P + X20P

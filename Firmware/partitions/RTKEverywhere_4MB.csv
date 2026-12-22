@@ -1,0 +1,9 @@
+# DIY builder fork: 4 MB flash boards (ESP32-DevKitC WROOM-32E, Cheap Yellow Display, ...)
+# One 3.69 MB application slot: no room for a second (OTA) slot, so firmware updates are made
+# over USB (web flasher or esptool). Settings live in the LittleFS "spiffs" partition.
+# Name,   Type, SubType,  Offset,   Size,  Flags
+nvs,      data, nvs,      0x9000,   0x5000,
+otadata,  data, ota,      0xE000,   0x2000,
+app0,     app,  ota_0,    0x10000,  0x3B0000,
+spiffs,   data, spiffs,   0x3C0000, 0x30000,
+coredump, data, coredump, 0x3F0000, 0x10000,

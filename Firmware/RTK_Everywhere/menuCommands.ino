@@ -2585,6 +2585,23 @@ const char *webConfigModelName()
         default:
             return "FPX"; // ZED family (and not-yet-resolved), grouped together
         }
+    case RTK_DIY:
+        // DIY builder: use the model of the SparkFun platform with the same receiver so the
+        // Web Config defaults table matches diySettingAvailable()
+        switch (settings.detectedGnssReceiver)
+        {
+        case GNSS_RECEIVER_UM980:
+            return "Torch";
+        case GNSS_RECEIVER_LG290P:
+            return "FPL";
+        case GNSS_RECEIVER_MOSAIC_X5:
+            return "FPM";
+        case GNSS_RECEIVER_X20P:
+        case GNSS_RECEIVER_F9P:
+            return "FPX";
+        default:
+            return "DIYN";
+        }
     default:
         return "Unknown";
     }
@@ -2671,7 +2688,7 @@ void createSettingsString(char *newSettings)
     strncpy(apPlatformPrefix, platformPrefix, sizeof(apPlatformPrefix));
     stringRecord(newSettings, "platformPrefix", apPlatformPrefix);
 
-    if (productVariant == RTK_FACET_FP)
+    if ((productVariant == RTK_FACET_FP) || (productVariant == RTK_DIY))
     {
         for (int index = 0; index < GNSS_SUPPORT_ROUTINES_ENTRIES; index++)
         {
@@ -2682,6 +2699,7 @@ void createSettingsString(char *newSettings)
             }
         }
     }
+    diyCreateSettingString(newSettings); // DIY builder: board name, GNSS/IMU lists for Web Config
 
     stringRecord(newSettings, "espFirmwareVersion", (char *)printEspFirmwareVersion());
     stringRecord(newSettings, "gnssFirmwareVersion", (char *)printGnssFirmwareInfo());
@@ -2701,7 +2719,7 @@ void createSettingsString(char *newSettings)
         stringRecord(newSettings, "hasTilt", "1");
 
     // A tilt sensor is online: with tilt compensation enabled the measurement rate must stay at 5Hz or faster
-    if (present.imu_im19 == true)
+    if ((present.imu_im19 == true) || (present.imu_diy == true))
         stringRecord(newSettings, "tiltOnline", "1");
 
     char apDeviceBTID[30];
@@ -4239,6 +4257,12 @@ const char *commandGetName(int stringIndex, int rtkIndex)
 // Determine if the setting is available on this platform
 bool settingAvailableOnPlatform(int i)
 {
+    // DIY builder: "diy*" settings exist only on RTK_DIY, and RTK_DIY borrows the columns of the
+    // SparkFun platform that uses the same receiver (see diySettingAvailable in DIY.ino)
+    int diyAnswer = diySettingAvailable(i);
+    if (diyAnswer >= 0)
+        return (diyAnswer == 1);
+
     do
     {
         // Verify that the command is available on the platform
@@ -4318,6 +4342,10 @@ bool namedSettingAvailableOnPlatform(const char *settingName)
 // Determine if the setting is possible on this platform
 bool settingPossibleOnPlatform(int i)
 {
+    int diyAnswer = diySettingPossible(i);
+    if (diyAnswer >= 0)
+        return (diyAnswer == 1);
+
     do
     {
         // Verify that the command is available on the platform

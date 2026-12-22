@@ -17,6 +17,8 @@ typedef enum
     GNSS_RECEIVER_F9P,
     // Add new values above this line
     GNSS_RECEIVER_UNKNOWN,
+    // DIY builder additions go after UNKNOWN so stored Facet FP values keep their meaning
+    GNSS_RECEIVER_GENERIC = 6, // NMEA receivers driven by GNSS_Generic (Bynav, ComNav, Allystar, SkyTraq, LC29H, ...)
 } gnssReceiverType_e;
 
 class GNSS

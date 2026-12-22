@@ -3565,6 +3565,10 @@ bool zedSettingsToFile(char *line, size_t lineSize, RTK_Settings_Types type, int
 // Return true if we detect this receiver type
 bool x20pIsPresentOnFacetFP()
 {
+    // DIY builder: ZED detection needs the Qwiic/I2C bus
+    if ((productVariant == RTK_DIY) && (online.i2c == false))
+        return false;
+
     // Locally instantiate the hardware and library so it will release on exit
     SFE_UBLOX_GNSS_SUPER zed;
 
@@ -3598,6 +3602,10 @@ void x20pNewClass()
 // Return true if we detect this receiver type
 bool f9pIsPresentOnFacetFP()
 {
+    // DIY builder: ZED detection needs the Qwiic/I2C bus
+    if ((productVariant == RTK_DIY) && (online.i2c == false))
+        return false;
+
     // Locally instantiate the hardware and library so it will release on exit
     SFE_UBLOX_GNSS_SUPER zed;
 

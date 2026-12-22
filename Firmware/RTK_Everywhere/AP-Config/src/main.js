@@ -21,6 +21,12 @@ function ge(e) {
 var fixedLat = 0;
 var fixedLong = 0;
 var platformPrefix = "";
+
+// DIY builder fork: a DIY unit reports platformPrefix "DIY" + receiver letter and the receiver in
+// facetFPGNSS, exactly like a Facet FP. A UM98x receiver behaves like the Torch.
+function isDiy() { return platformPrefix.substring(0, 3) == "DIY"; }
+function isFpLike() { return (platformPrefix.substring(0, 2) == "FP") || isDiy(); }
+function isTorchLike() { return (platformPrefix == "Torch") || (isDiy() && (facetFPGNSS == "UM98x")); }
 var facetFPGNSS = "";
 var tiltOnline = false; // A tilt sensor is online: with tilt compensation the rate must stay at 5Hz or faster
 var geodeticLat = 40.01;
@@ -338,7 +344,7 @@ function parseIncoming(msg) {
                 ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on RADIO Port";
                 setInfoText("enableExtCorrRadioInfoText", "Accept RTCM corrections from a radio connected to the RADIO port. This source is used when it is the highest-priority active source in Corrections Priorities. Default: Enabled");
             }
-            else if (platformPrefix == "Torch") {
+            else if (isTorchLike()) {
                 show("baseConfig");
                 hide("ethernetConfig");
                 hide("ntpConfig");
@@ -489,6 +495,26 @@ function parseIncoming(msg) {
                 select.add(newOption, undefined);
             }
         }
+        else if (id == "diyBoardId") {
+            // DIY builder: show the DIY Hardware card
+            show("diyHardwareConfig");
+            ge("diyBoardIdText").innerHTML = val;
+        }
+        else if (id == "diyBoardName") {
+            ge("diyBoardNameText").innerHTML = val;
+        }
+        else if (id == "diyBtClassic") {
+            ge("diyBtClassicText").innerHTML = (val == "true") ? "Bluetooth Classic (SPP) and BLE" : "BLE only (no Bluetooth Classic on this chip)";
+        }
+        else if (id == "diyChip") {
+            ge("diyChipText").innerHTML = val;
+        }
+        else if (id == "diyPinProblems") {
+            ge("diyPinProblemsText").innerHTML = (val == "0") ? "No pin problems found" : (val + " pin problem(s): see the serial console at boot");
+        }
+        else if (id == "diyTiltStatus") {
+            ge("diyTiltStatusText").innerHTML = val;
+        }
         else if (id == "facetFPGNSS") {
             facetFPGNSS = val;
 
@@ -600,6 +626,38 @@ function parseIncoming(msg) {
                 newOption = new Option('Agriculture', '14');
                 select.add(newOption, undefined);
             }
+            else if (facetFPGNSS == "UM98x") {
+                // DIY builder: Unicore UM980 / UM981S / UM982 - same options as the Torch
+                show("baseConfig");
+                hide("ethernetConfig");
+                hide("ntpConfig");
+                show("portsConfig");
+                hide("externalPortOptions");
+                show("measurementRateInput");
+                hide("mosaicNMEAStreamDropdowns");
+                show("surveyInSettings");
+
+                select = ge("dynamicModel");
+                select.options.length = 0;
+                select.add(new Option('Survey', '0'), undefined);
+                select.add(new Option('UAV', '1'), undefined);
+                select.add(new Option('Automotive', '2'), undefined);
+
+                select = ge("pppMode");
+                select.options.length = 0;
+                select.add(new Option('Disabled', '0'), undefined);
+                select.add(new Option('E6/HAS', '2'), undefined);
+            }
+            else if (facetFPGNSS == "NMEA receiver") {
+                // DIY builder: generic NMEA receiver (rover only, configured by its setup script)
+                hide("baseConfig");
+                hide("ethernetConfig");
+                hide("ntpConfig");
+                show("portsConfig");
+                hide("externalPortOptions");
+                show("measurementRateInput");
+                hide("mosaicNMEAStreamDropdowns");
+            }
             else if (facetFPGNSS.substring(0, 3) == "ZED") {
                 show("baseConfig");
                 hide("ethernetConfig");
@@ -618,10 +676,16 @@ function parseIncoming(msg) {
 
             // Facet FP: the Radio Port setting is the DATA connector. The Data Port setting is a GNSS UART with no
             // connector. The EXT connector (RS232) carries the serial console when enabled.
-            ge("radioPortBaudLabel").innerHTML = "DATA Port Baud Rate: ";
-            ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on DATA Port";
-            ge("enableNmeaOnRadioLabel").innerHTML = "Enable NMEA output on DATA Port";
-            ge("enableGnssToUsbSerialLabel").innerHTML = "Enable GNSS output over USB or EXT";
+            if (isDiy()) {
+                hide("externalPortOptions"); // DIY: no Facet FP DATA/EXT connectors
+                hide("beeperControl");
+            }
+            else {
+                ge("radioPortBaudLabel").innerHTML = "DATA Port Baud Rate: ";
+                ge("enableExtCorrRadioLabel").innerHTML = "Enable Corrections on DATA Port";
+                ge("enableNmeaOnRadioLabel").innerHTML = "Enable NMEA output on DATA Port";
+                ge("enableGnssToUsbSerialLabel").innerHTML = "Enable GNSS output over USB or EXT";
+            }
             if (facetFPGNSS == "Mosaic-X5") {
                 // The mosaic-X5 outputs GNSS data on its own USB port. The ESP32 forwards it to the EXT connector.
                 setInfoText("enableGnssToUsbSerialInfoText", "Output GNSS data (ie, NMEA and RTCM) on the mosaic-X5's own USB serial port. When 'Enable Serial Console on EXT' is on, it is also sent over the EXT connector instead of status messages. Default: Disabled");
@@ -638,7 +702,7 @@ function parseIncoming(msg) {
         }
         else if (id.includes("gnssFirmwareVersionInt")) {
             //Modify settings due to firmware limitations
-            if ((platformPrefix == "EVK") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS.substring(0, 3) == "ZED"))) {
+            if ((platformPrefix == "EVK") || ((isFpLike()) && (facetFPGNSS.substring(0, 3) == "ZED"))) {
                 select = ge("dynamicModel");
                 select.options.length = 0; //Remove all from list
                 newOption = new Option('Portable', '0');
@@ -673,7 +737,7 @@ function parseIncoming(msg) {
                     }
                 }
 
-                if (((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS.substring(0, 3) == "ZED"))) {
+                if (((isFpLike()) && (facetFPGNSS.substring(0, 3) == "ZED"))) {
                     // Mower supported on X20P HPG 2.02 and above
                     if (val >= 202) {
                         select = ge("dynamicModel");
@@ -684,7 +748,7 @@ function parseIncoming(msg) {
             }
 
             // LG290P firmware v2.1 required for PPP service
-            if ((platformPrefix == "TX2") || (platformPrefix == "Postcard") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P"))) {
+            if ((platformPrefix == "TX2") || (platformPrefix == "Postcard") || ((isFpLike()) && (facetFPGNSS == "LG290P"))) {
                 if (val >= 201) {
                     show("pppSettings");
                     show("pppServiceSettings");
@@ -692,7 +756,7 @@ function parseIncoming(msg) {
             }
 
             // UM980 firmware 11833 and above required for PPP service
-            if ((platformPrefix == "Torch")) {
+            if ((isTorchLike())) {
                 if (val >= 11833) {
                     show("pppSettings");
                     hide("pppServiceSettings"); // No sub settings available on UM980
@@ -700,7 +764,7 @@ function parseIncoming(msg) {
             }
 
             // ZED-X20P firmware 2.10 and above required for Galileo HAS
-            if ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "ZED-X20P")) {
+            if ((isFpLike()) && (facetFPGNSS == "ZED-X20P")) {
                 if (val >= 210) {
                     show("pppSettings");
                     hide("pppServiceSettings"); // No sub settings available on ZED-X20P
@@ -1424,7 +1488,7 @@ function validateFields() {
         if (ge("pppMode").value > 0) {
             // Only check PPP service settings on platforms that have PPP service settings
             // ie - Torch *has* PPP service, but no PPP service settings, so do not check them
-            if ((platformPrefix == "TX2") || (platformPrefix == "Postcard") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P"))) {
+            if ((platformPrefix == "TX2") || (platformPrefix == "Postcard") || ((isFpLike()) && (facetFPGNSS == "LG290P"))) {
                 checkElementValue("pppTimeout", 90, 180, "Must be 90 to 180", "collapseGNSSConfig");
                 checkElementValue("pppHorizontalConvergence", 0.0, 5.0, "Must be 0.0 to 5.0", "collapseGNSSConfig");
                 checkElementValue("pppVerticalConvergence", 0.0, 5.0, "Must be 0.0 to 5.0", "collapseGNSSConfig");
@@ -1461,7 +1525,7 @@ function validateFields() {
     }
 
     //Check all UM980 message boxes
-    else if (platformPrefix == "Torch") {
+    else if (isTorchLike()) {
         let messages = document.querySelectorAll('input[id^=messageRateNMEA_]');
         for (let x = 0; x < messages.length; x++) {
             let messageName = messages[x].id;
@@ -1480,7 +1544,7 @@ function validateFields() {
     }
 
     //Check Mosaic-X5 RTCM intervals
-    else if ((platformPrefix == "Facet X5") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "Mosaic-X5"))) {
+    else if ((platformPrefix == "Facet X5") || ((isFpLike()) && (facetFPGNSS == "Mosaic-X5"))) {
         let messages = document.querySelectorAll('input[id^=messageIntervalRTCMRover]');
         for (let x = 0; x < messages.length; x++) {
             let messageName = messages[x].id;
@@ -1494,7 +1558,7 @@ function validateFields() {
     }
 
     //Check all LG290P message boxes
-    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P"))) {
+    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((isFpLike()) && (facetFPGNSS == "LG290P"))) {
         let messages = document.querySelectorAll('input[id^=messageRateNMEA_]');
         for (let x = 0; x < messages.length; x++) {
             let messageName = messages[x].id;
@@ -1602,7 +1666,7 @@ function validateFields() {
     if (ge("enableLora").checked == true) {
         checkElementValue("loraCoordinationFrequency", 903, 927, "Must be 903 to 927", "collapseRadioConfig");
 
-        if (platformPrefix == "Torch")
+        if (isTorchLike())
             checkElementValue("loraSerialInteractionTimeout", 10, 600, "Must be 10 to 600", "collapseRadioConfig");
     }
 
@@ -2039,21 +2103,21 @@ function resetToSurveyingDefaults() {
     clearSuccess('loggingDefaults');
 
     zeroMessages();
-    if ((platformPrefix == "EVK") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS.substring(0, 3) == "ZED"))) {
+    if ((platformPrefix == "EVK") || ((isFpLike()) && (facetFPGNSS.substring(0, 3) == "ZED"))) {
         ge("ubxMessageRate_NMEA_GGA").value = 1;
         ge("ubxMessageRate_NMEA_GSA").value = 1;
         ge("ubxMessageRate_NMEA_GST").value = 1;
         ge("ubxMessageRate_NMEA_GSV").value = 4;
         ge("ubxMessageRate_NMEA_RMC").value = 1;
     }
-    else if (platformPrefix == "Torch") {
+    else if (isTorchLike()) {
         ge("messageRateNMEA_GPGGA").value = 0.5;
         ge("messageRateNMEA_GPGSA").value = 0.5;
         ge("messageRateNMEA_GPGST").value = 0.5;
         ge("messageRateNMEA_GPGSV").value = 1.0;
         ge("messageRateNMEA_GPRMC").value = 0.5;
     }
-    else if ((platformPrefix == "Facet X5") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "Mosaic-X5"))) {
+    else if ((platformPrefix == "Facet X5") || ((isFpLike()) && (facetFPGNSS == "Mosaic-X5"))) {
         ge("streamIntervalNMEA_0").value = 6; //msec500
         ge("streamIntervalNMEA_1").value = 7; //sec1
         ge("messageStreamNMEA_GGA").value = 1;
@@ -2064,7 +2128,7 @@ function resetToSurveyingDefaults() {
 
         ge("messageIntervalRTCMRover_RTCM1033").value = 10.0;
     }
-    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P"))) {
+    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((isFpLike()) && (facetFPGNSS == "LG290P"))) {
         ge("messageRateNMEA_RMC").value = 1;
         ge("messageRateNMEA_GGA").value = 1;
         ge("messageRateNMEA_GSV").value = 1;
@@ -2080,7 +2144,7 @@ function resetToLoggingDefaults() {
     clearSuccess('nmeaDefaults');
 
     zeroMessages();
-    if ((platformPrefix == "EVK") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS.substring(0, 3) == "ZED"))) {
+    if ((platformPrefix == "EVK") || ((isFpLike()) && (facetFPGNSS.substring(0, 3) == "ZED"))) {
         ge("ubxMessageRate_NMEA_GGA").value = 1;
         ge("ubxMessageRate_NMEA_GSA").value = 1;
         ge("ubxMessageRate_NMEA_GST").value = 1;
@@ -2090,7 +2154,7 @@ function resetToLoggingDefaults() {
         ge("ubxMessageRate_RXM_RAWX").value = 1;
         ge("ubxMessageRate_RXM_SFRBX").value = 1;
     }
-    else if (platformPrefix == "Torch") {
+    else if (isTorchLike()) {
         ge("messageRateNMEA_GPGGA").value = 1;
         ge("messageRateNMEA_GPGSA").value = 1;
         ge("messageRateNMEA_GPGST").value = 1;
@@ -2107,7 +2171,7 @@ function resetToLoggingDefaults() {
         ge("messageRateRTCMRover_RTCM1094").value = 30;
         ge("messageRateRTCMRover_RTCM1124").value = 30;
     }
-    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P"))) {
+    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((isFpLike()) && (facetFPGNSS == "LG290P"))) {
         ge("messageRateNMEA_RMC").value = 1;
         ge("messageRateNMEA_GGA").value = 1;
         ge("messageRateNMEA_GSV").value = 1;
@@ -2125,7 +2189,7 @@ function resetToLoggingDefaults() {
         ge("messageRateRTCMRover_RTCM3-112X").value = 1;
         ge("messageRateRTCMRover_RTCM3-113X").value = 1;
     }
-    else if ((platformPrefix == "Facet X5") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "Mosaic-X5"))) {
+    else if ((platformPrefix == "Facet X5") || ((isFpLike()) && (facetFPGNSS == "Mosaic-X5"))) {
         ge("streamIntervalNMEA_0").value = 6; //msec500
         ge("streamIntervalNMEA_1").value = 7; //sec1
         ge("messageStreamNMEA_GGA").value = 1;
@@ -2155,7 +2219,7 @@ function resetToLoggingDefaults() {
 
 function resetToRTCMDefaults() {
     zeroBaseMessages();
-    if ((platformPrefix == "EVK") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS.substring(0, 3) == "ZED"))) {
+    if ((platformPrefix == "EVK") || ((isFpLike()) && (facetFPGNSS.substring(0, 3) == "ZED"))) {
         ge("ubxMessageRateBase_RTCM_1005").value = 1;
         ge("ubxMessageRateBase_RTCM_1074").value = 1;
         ge("ubxMessageRateBase_RTCM_1077").value = 0;
@@ -2171,7 +2235,7 @@ function resetToRTCMDefaults() {
         ge("ubxMessageRateBase_RTCM_4072_0").value = 0;
         ge("ubxMessageRateBase_RTCM_4072_1").value = 0;
     }
-    else if (platformPrefix == "Torch") {
+    else if (isTorchLike()) {
         ge("messageRateRTCMBase_RTCM1005").value = 1.0;
         ge("messageRateRTCMBase_RTCM1033").value = 10.0;
         ge("messageRateRTCMBase_RTCM1074").value = 1.0;
@@ -2179,7 +2243,7 @@ function resetToRTCMDefaults() {
         ge("messageRateRTCMBase_RTCM1094").value = 1.0;
         ge("messageRateRTCMBase_RTCM1124").value = 1.0;
     }
-    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P"))) {
+    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((isFpLike()) && (facetFPGNSS == "LG290P"))) {
         ge("messageRateRTCMBase_RTCM3-1005").value = 1;
 
         ge("messageRateRTCMBase_RTCM3-107X").value = 1;
@@ -2189,7 +2253,7 @@ function resetToRTCMDefaults() {
         ge("messageRateRTCMBase_RTCM3-112X").value = 1;
         ge("messageRateRTCMBase_RTCM3-113X").value = 1;
     }
-    else if ((platformPrefix == "Facet X5") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "Mosaic-X5"))) {
+    else if ((platformPrefix == "Facet X5") || ((isFpLike()) && (facetFPGNSS == "Mosaic-X5"))) {
         ge("messageIntervalRTCMBase_RTCM1033").value = 10.0;
 
         ge("messageEnabledRTCMBase_RTCM1005").checked = true;
@@ -2200,7 +2264,7 @@ function resetToRTCMDefaults() {
 
 function resetToRTCMLowBandwidth() {
     zeroBaseMessages();
-    if ((platformPrefix == "EVK") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS.substring(0, 3) == "ZED"))) {
+    if ((platformPrefix == "EVK") || ((isFpLike()) && (facetFPGNSS.substring(0, 3) == "ZED"))) {
         ge("ubxMessageRateBase_RTCM_1005").value = 10;
         ge("ubxMessageRateBase_RTCM_1074").value = 2;
         ge("ubxMessageRateBase_RTCM_1077").value = 0;
@@ -2216,7 +2280,7 @@ function resetToRTCMLowBandwidth() {
         ge("ubxMessageRateBase_RTCM_4072_0").value = 0;
         ge("ubxMessageRateBase_RTCM_4072_1").value = 0;
     }
-    else if (platformPrefix == "Torch") {
+    else if (isTorchLike()) {
         ge("messageRateRTCMBase_RTCM1005").value = 2.0;
         ge("messageRateRTCMBase_RTCM1033").value = 10.0;
         ge("messageRateRTCMBase_RTCM1074").value = 2.0;
@@ -2224,7 +2288,7 @@ function resetToRTCMLowBandwidth() {
         ge("messageRateRTCMBase_RTCM1094").value = 2.0;
         ge("messageRateRTCMBase_RTCM1124").value = 2.0;
     }
-    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P"))) {
+    else if ((platformPrefix == "Postcard") || (platformPrefix == "TX2") || ((isFpLike()) && (facetFPGNSS == "LG290P"))) {
         ge("messageRateRTCMBase_RTCM3-1005").value = 10;
 
         ge("messageRateRTCMBase_RTCM3-107X").value = 2;
@@ -2234,7 +2298,7 @@ function resetToRTCMLowBandwidth() {
         ge("messageRateRTCMBase_RTCM3-112X").value = 2;
         ge("messageRateRTCMBase_RTCM3-113X").value = 2;
     }
-    else if ((platformPrefix == "Facet X5") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "Mosaic-X5"))) {
+    else if ((platformPrefix == "Facet X5") || ((isFpLike()) && (facetFPGNSS == "Mosaic-X5"))) {
         ge("messageIntervalRTCMBase_RTCM1005|6").value = 10.0;
         ge("messageIntervalRTCMBase_RTCM1033").value = 10.0;
         ge("messageIntervalRTCMBase_MSM4").value = 2.0;
@@ -2446,7 +2510,7 @@ document.addEventListener("DOMContentLoaded", (event) => {
             if (platformPrefix == "Facet X5") {
                 ge("antennaPhaseCenter").value = 68.5; //Average of L1/L2
             }
-            else if (platformPrefix == "Torch") {
+            else if (isTorchLike()) {
                 ge("antennaPhaseCenter").value = 129.0; //Average of L1/L2
             }
             else if (platformPrefix == "TX2") {
@@ -2458,7 +2522,7 @@ document.addEventListener("DOMContentLoaded", (event) => {
             else if (platformPrefix == "Postcard") {
                 ge("antennaPhaseCenter").value = 37.5; //Average of L1/L2
             }
-            else if (platformPrefix.substring(0, 2) == "FP") {
+            else if (isFpLike()) {
                 ge("antennaPhaseCenter").value = 58.3; //Average of L1/L2
             }
             else {
@@ -2495,7 +2559,7 @@ document.addEventListener("DOMContentLoaded", (event) => {
     });
 
     ge("dataPortChannel").addEventListener("change", function () {
-        if (platformPrefix.substring(0, 2) == "FP") {
+        if (isFpLike()) {
             // Facet FP: the Data Port setting is a GNSS UART with no connector
             hide("dataPortBaudDropdown");
             hide("externalPulseConfig");
@@ -2629,7 +2693,7 @@ document.addEventListener("DOMContentLoaded", (event) => {
     // Only show/hide the PPP service settings on platforms that have PPP service settings
     // ie - Torch *has* PPP service, but no PPP service settings, so do not allow them to be displayed
     ge("pppMode").addEventListener("change", function () {
-        if ((platformPrefix == "TX2") || (platformPrefix == "Postcard") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P"))) {
+        if ((platformPrefix == "TX2") || (platformPrefix == "Postcard") || ((isFpLike()) && (facetFPGNSS == "LG290P"))) {
             if ((isElementShown("pppSettings") == true)) {
                 if (ge("pppMode").value > 0) {
                     show("pppServiceSettings");
@@ -2673,7 +2737,7 @@ function showHideLoggingDetails() {
 function updatePppSettings() {
     // Only show/hide the PPP service settings on platforms that have PPP service settings
     // ie - Torch *has* PPP service, but no PPP service settings, so do not allow them to be displayed
-    if ((platformPrefix == "TX2") || (platformPrefix == "Postcard") || ((platformPrefix.substring(0, 2) == "FP") && (facetFPGNSS == "LG290P"))) {
+    if ((platformPrefix == "TX2") || (platformPrefix == "Postcard") || ((isFpLike()) && (facetFPGNSS == "LG290P"))) {
         if (ge("pppMode").value > 0)
             show("pppServiceSettings");
         else

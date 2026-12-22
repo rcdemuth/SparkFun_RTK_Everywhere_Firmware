@@ -188,6 +188,9 @@ void menuSystem()
 
         systemPrintln("h) Debug hardware");
 
+        if (productVariant == RTK_DIY)
+            systemPrintln("w) DIY hardware: board pins, GNSS receiver, IMU");
+
 #ifdef COMPILE_MENU_USER_PROFILES
         systemPrintln("l) Debug LFS and SD card files");
 #endif // COMPILE_MENU_USER_PROFILES
@@ -273,6 +276,8 @@ void menuSystem()
         }
         else if (incoming == 'h')
             menuDebugHardware();
+        else if ((incoming == 'w') && (productVariant == RTK_DIY))
+            menuDiyHardware();
 
 #ifdef COMPILE_MENU_USER_PROFILES
         else if (incoming == 'l')
