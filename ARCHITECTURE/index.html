@@ -2897,6 +2897,19 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#33-board-hardware-in-the-full-firmware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          3.3 Board hardware in the full firmware<a class="headerlink" href="#33-board-hardware-in-the-full-firmware" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2994,6 +3007,19 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#83-added-in-the-second-round-2026-12-22-after-roberts-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          8.3 Added in the second round (2026-12-22, after Robert's review)<a class="headerlink" href="#83-added-in-the-second-round-2026-12-22-after-roberts-review" title="Permanent link"></a>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3062,7 +3088,7 @@
 
 
 <h1 id="architecture-of-the-diy-rtk-surveyor-builder">Architecture of the DIY RTK surveyor builder<a class="headerlink" href="#architecture-of-the-diy-rtk-surveyor-builder" title="Permanent link"></a></h1>
-<p>Written 2026-12-22 after a review of every branch and commit in <code>rcdemuth/SparkFun_RTK_Everywhere_Firmware</code>. It covers how hardware is defined, how it is chosen in the two web GUIs, how firmware is compiled and how it is loaded onto a board. It also lists everything that already existed and everything this round added.</p>
+<p>Written 2026-12-22 after a review of every branch and commit in <code>rcdemuth/SparkFun_RTK_Everywhere_Firmware</code>, and updated the same day for the second round (every board and accessory from the original AI Studio design, RTK Lite, version 3.5u). It covers how hardware is defined, how it is chosen in the two web GUIs, how firmware is compiled and how it is loaded onto a board. It also lists everything that already existed and everything this round added.</p>
 <p>Related documents:</p>
 <ul>
 <li><a href="../UPSTREAMS/">UPSTREAMS.md</a>: which code comes from which upstream, with tags and commits.</li>
@@ -3071,9 +3097,12 @@
 <li><a href="../FIRMWARE_UPDATES/">FIRMWARE_UPDATES.md</a>: releases, OTA and version numbers.</li>
 <li><a href="../TILT/">TILT.md</a>: tilt compensation.</li>
 <li><a href="../hardware/SUMMARY/">hardware/SUMMARY.md</a>: hardware research.</li>
+<li><a href="../HARDWARE_INVENTORY/">HARDWARE_INVENTORY.md</a>: every board, receiver, IMU and accessory of the original AI Studio design and how the firmware supports it.</li>
+<li><a href="../MEMORY/">MEMORY.md</a>: flash and RAM per board, and what each tier leaves out.</li>
+<li><a href="../RTK_LITE/">RTK_LITE.md</a>: the lighter firmware for ESP32-C3/C6, RP2040/RP2350 and nRF52840 boards.</li>
 </ul>
 <h2 id="1-what-the-repository-contains">1. What the repository contains<a class="headerlink" href="#1-what-the-repository-contains" title="Permanent link"></a></h2>
-<p>The repository has two programs.</p>
+<p>The repository has three programs and one shared library.</p>
 <table>
 <thead>
 <tr>
@@ -3084,9 +3113,19 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Firmware</strong></td>
+<td><strong>Firmware (full tier)</strong></td>
 <td><code>Firmware/RTK_Everywhere/</code></td>
-<td>SparkFun RTK Everywhere v3.5 (ESP32, Arduino core 3.0.7) plus the DIY builder additions. One code base runs on SparkFun RTK products and on DIY boards.</td>
+<td>SparkFun RTK Everywhere v3.5 (ESP32 / ESP32-S3, Arduino core 3.0.7) plus the DIY builder additions. One code base runs on SparkFun RTK products and on 21 DIY boards.</td>
+</tr>
+<tr>
+<td><strong>RTK Lite (lite tier)</strong></td>
+<td><code>Firmware/RTK_Lite/</code></td>
+<td>A smaller RTK controller in the style of SparkFun's BlueSMiRF-v2 and RTK_Firmware projects for boards RTK Everywhere cannot run on: ESP32-C3/C6 (single core), RP2040/RP2350 and nRF52840. GNSS setup, NTRIP client, Bluetooth/BLE bridge, tilt, LoRa, display, buttons and LEDs, configured with AT commands. <a href="../RTK_LITE/">RTK_LITE.md</a>.</td>
+</tr>
+<tr>
+<td><strong>Shared library</strong></td>
+<td><code>Firmware/libraries/DiyRtkCore/</code></td>
+<td>Portable C++ used by both firmware tiers and by the host tests: tilt EKF, IMU drivers (UART frames and I2C registers), NMEA tap and tip splice, GNSS setup scripts for every receiver family, stream demultiplexer, LoRa / NTRIP / EBYTE / REYAX framing, and the hardware enums (<code>DiyTypes.h</code>).</td>
 </tr>
 <tr>
 <td><strong>RTK Firmware Studio</strong></td>
@@ -3155,26 +3194,31 @@
 <tr>
 <td>Board table</td>
 <td><code>tools/boards.json</code></td>
-<td>One record per board: id, chip, flash/PSRAM, Bluetooth Classic, pin defaults, how the pins were verified (V = maker document, C = community, U = unverified), notes. <strong>The single source of truth.</strong></td>
+<td>One record per board: id, tier (<code>full</code> or <code>lite</code>), build target, FQBN, partition table, chip, flash/PSRAM, Bluetooth Classic, pin defaults (<code>pins</code>), board-default hardware such as the display, touch, LoRa radio, power controller, buttons and LEDs (<code>hw</code>), how the pins were verified (V = maker document, C = community, U = unverified) and notes. <strong>The single source of truth for boards.</strong></td>
 </tr>
 <tr>
-<td>Generator</td>
-<td><code>tools/gen_board_profiles.py</code></td>
-<td>Writes <code>Firmware/RTK_Everywhere/Board_Profiles.h</code> and <code>src/data/boardPins.generated.ts</code> from the table. <code>tools/build.sh</code> runs it every build.</td>
+<td>Settings specification</td>
+<td><code>tools/diy_settings.py</code></td>
+<td>Every <code>diy*</code> setting (136): name, type, label, group, option list, help text and whether its default comes from the board. <strong>The single source of truth for settings.</strong></td>
+</tr>
+<tr>
+<td>Generators</td>
+<td><code>tools/gen_board_profiles.py</code> (runs <code>diy_settings.py</code>)</td>
+<td>Write <code>Board_Profiles.h</code>, <code>DiySettingsFields.h</code> (the <code>diy*</code> members of <code>struct Settings</code>), <code>DiySettingsTable.h</code> (their <code>rtkSettingsEntries[]</code> rows), <code>DiySettingsMenu.h</code> (serial menu groups and labels), the Web Config DIY Hardware card in <code>AP-Config/index.html</code>, <code>tools/targets.txt</code> and <code>src/data/boardPins.generated.ts</code>. <code>tools/build.sh</code> runs them every build; CI fails if the committed files are stale.</td>
 </tr>
 <tr>
 <td>Compile-time selection</td>
 <td><code>Board_Profiles.h</code></td>
-<td>One macro (for example <code>-DBOARD_ESP32_DEVKITC</code>, or <code>BOARD_ID_&lt;ID&gt;</code> from a Studio <code>user_config.h</code>) selects a board. That defines <code>DIY_BOARD</code>, <code>DIY_BOARD_ID</code>/<code>NAME</code> and <code>DIY_PIN_*</code>. A <code>user_config.h</code> may override any <code>DIY_PIN_*</code>, <code>DIY_GNSS_TYPE_DEFAULT</code> or <code>DIY_IMU_TYPE_DEFAULT</code>. With no board macro the build is a stock SparkFun build.</td>
+<td>One macro (for example <code>-DBOARD_ESP32_DEVKITC</code>, or <code>BOARD_ID_&lt;ID&gt;</code> from a Studio <code>user_config.h</code>) selects a board. That defines <code>DIY_BOARD</code>, <code>DIY_BOARD_ID</code>/<code>NAME</code>, <code>DIY_PIN_*</code> and <code>DIY_HW_*</code>. A <code>user_config.h</code> may override any <code>DIY_PIN_*</code>, <code>DIY_HW_*</code>, <code>DIY_GNSS_TYPE_DEFAULT</code> or <code>DIY_IMU_TYPE_DEFAULT</code>. With no board macro the build is a stock SparkFun build.</td>
 </tr>
 <tr>
 <td>Run-time settings</td>
-<td><code>settings.h</code> (<code>diy*</code> settings)</td>
-<td>Every pin, the receiver type, its baud and UART number, the IMU type, IMU mounting, heading source, display, fuel gauge and battery divider are settings with the compile-time values as defaults. They are stored in LittleFS like every other setting.</td>
+<td><code>DiySettingsFields.h</code>, included in <code>settings.h</code></td>
+<td>Every pin and every hardware choice (receiver, IMU, display, touch, buttons and their functions, encoder, keypad, LEDs and their functions, LED strip, LoRa radio and its parameters, power controller, battery divider, IMU mounting and calibration) is a setting with the board value as default, stored in LittleFS like every other setting.</td>
 </tr>
 <tr>
 <td>Boot</td>
-<td><code>Begin.ino</code> <code>identifyBoard()</code> sets <code>RTK_DIY</code> when <code>DIY_BOARD</code> is defined. <code>beginBoard()</code> calls <code>diyBeginBoard()</code>. <code>setup()</code> calls <code>diyApplySettings()</code> (DIY.ino) right after the settings file is loaded, which assigns the <code>pin_*</code> globals, <code>present.*</code> flags and pin modes, checks pins for conflicts, flash pins and input-only pins, and forces BLE on chips without Bluetooth Classic.</td>
+<td><code>Begin.ino</code> <code>identifyBoard()</code> sets <code>RTK_DIY</code> when <code>DIY_BOARD</code> is defined. <code>beginBoard()</code> calls <code>diyBeginBoard()</code>. <code>setup()</code> calls <code>diyApplySettings()</code> (DIY.ino) right after the settings file is loaded. It first powers the board (<code>diyPowerBegin()</code>, DiyPower.ino: Heltec Vext, enable pins, AXP2101 / AXP192 / AW9523B), then assigns the <code>pin_*</code> globals, <code>present.*</code> flags and pin modes, sets up the display bus, checks every pin (conflicts, flash pins, input-only pins, shared SPI lines, UART budget) and forces BLE on chips without Bluetooth Classic. After <code>beginSD()</code>, <code>diyUiBegin()</code> (DiyUi.ino) starts the screen, touch, buttons, encoder, keypad, LEDs and strip, and <code>diyLoraBegin()</code> (DiyLora.ino) the LoRa link. <code>loop()</code> calls <code>diyUiUpdate()</code> and <code>diyLoraUpdate()</code>.</td>
 <td></td>
 </tr>
 <tr>
@@ -3189,98 +3233,242 @@
 </tr>
 </tbody>
 </table>
-<p>The supported and CI-built boards (pins in <a href="../hardware/PINOUTS/">hardware/PINOUTS.md</a>):</p>
+<p>All boards are built in CI. Pins, sources and caveats per board: <code>tools/boards.json</code> (notes), <a href="../hardware/PINOUTS/">hardware/PINOUTS.md</a> and <a href="../HARDWARE_INVENTORY/">HARDWARE_INVENTORY.md</a>.</p>
+<p><strong>Full tier: RTK Everywhere</strong> (<code>tools/build.sh &lt;target&gt;</code>)</p>
 <table>
 <thead>
 <tr>
 <th>Target</th>
 <th>Board</th>
-<th>Chip / flash</th>
+<th>Flash / PSRAM</th>
 <th>Bluetooth</th>
-<th>GNSS TX/RX</th>
-<th>IMU TX/RX</th>
-<th>I2C</th>
-<th>Notes</th>
+<th>On-board hardware the firmware drives</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td><code>sparkfun-rtk</code></td>
+<td>Stock SparkFun hardware (EVK, Facet mosaic, Torch, Postcard, Facet FP, Torch X2)</td>
+<td>16 MB / 8 MB</td>
+<td>SPP + BLE</td>
+<td>Upstream behaviour, OTA from this fork</td>
+</tr>
+<tr>
 <td><code>sparkfun-bluesmirf-v2</code></td>
 <td>SparkFun BlueSMiRF v2</td>
-<td>ESP32-PICO-MINI-02, 8 MB, 2 MB PSRAM</td>
+<td>8 MB / 2 MB</td>
 <td>SPP + BLE</td>
-<td>22 / 19 (RTS / CTS pads)</td>
-<td>none</td>
-<td>none</td>
-<td>Console stays on the header TX/RX. OTA capable.</td>
+<td>Status LED</td>
 </tr>
 <tr>
 <td><code>esp32-devkitc</code></td>
-<td>Espressif ESP32-DevKitC and 30/38-pin clones</td>
-<td>ESP32, 4 MB</td>
+<td>ESP32 DevKitC / WROOM-32 DevKits</td>
+<td>4 MB / -</td>
 <td>SPP + BLE</td>
-<td>17 / 16</td>
-<td>27 / 26</td>
-<td>21 / 22</td>
-<td>PPS 34, reset 25, button 32, LED 13, battery ADC 35, charger STAT 39</td>
+<td>Anything wired: every display, IMU, LoRa module and LED is a setting</td>
 </tr>
 <tr>
 <td><code>esp32-wrover-devkit-16mb</code></td>
 <td>ESP32-WROVER-E boards</td>
-<td>ESP32, 16 MB, 8 MB PSRAM</td>
+<td>16 MB / 8 MB</td>
 <td>SPP + BLE</td>
-<td>27 / 26</td>
-<td>33 / 32</td>
-<td>21 / 22</td>
-<td>All features, OTA</td>
+<td>As DevKitC</td>
 </tr>
 <tr>
 <td><code>cyd-esp32-2432s028</code></td>
-<td>Cheap Yellow Display ESP32-2432S028R</td>
-<td>ESP32, 4 MB</td>
+<td>CYD 2.8 in ESP32-2432S028R</td>
+<td>4 MB / -</td>
 <td>SPP + BLE</td>
-<td>27 / 22 (CN1)</td>
-<td>none by default</td>
-<td>none by default</td>
-<td>PPS IO35, LED IO4 active low. TFT not driven yet.</td>
+<td>ILI9341 TFT, XPT2046 touch (bit-banged), RGB LED, speaker (beeper), microSD</td>
+</tr>
+<tr>
+<td><code>cyd-esp32-3248s035</code></td>
+<td>CYD 3.5 in ESP32-3248S035R / C</td>
+<td>4 MB / -</td>
+<td>SPP + BLE</td>
+<td>ST7796 TFT, XPT2046 (R) or GT911 (C) touch, RGB LED, speaker, microSD</td>
 </tr>
 <tr>
 <td><code>esp32-s3-devkitc-1</code></td>
-<td>ESP32-S3-DevKitC-1 N16R8/N8R8, YD-ESP32-S3 clones</td>
-<td>ESP32-S3, 16 MB, 8 MB OPI PSRAM</td>
-<td><strong>BLE only</strong></td>
-<td>17 / 18</td>
-<td>4 / 5</td>
-<td>8 / 9</td>
-<td>All features, OTA</td>
+<td>ESP32-S3-DevKitC-1 N16R8 and clones</td>
+<td>16 MB / 8 MB</td>
+<td>BLE</td>
+<td>WS2812 RGB LED</td>
 </tr>
 <tr>
-<td><code>sparkfun-rtk</code></td>
-<td>Stock SparkFun hardware</td>
-<td>ESP32, 16 MB</td>
+<td><code>ai-s3-n16r8</code></td>
+<td>AI-S3 / YD-ESP32-S3 dual USB-C</td>
+<td>16 MB / 8 MB</td>
+<td>BLE</td>
+<td>WS2812 RGB LED, second button</td>
+</tr>
+<tr>
+<td><code>esp32-s3-supermini</code></td>
+<td>ESP32-S3 SuperMini</td>
+<td>4 MB / 2 MB</td>
+<td>BLE</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>lilygo-t-display-s3</code></td>
+<td>LilyGO T-Display-S3</td>
+<td>16 MB / 8 MB</td>
+<td>BLE</td>
+<td>8-bit parallel ST7789, CST816 touch (touch version), two buttons, power-on pin, battery ADC</td>
+</tr>
+<tr>
+<td><code>heltec-wifi-lora-32-v3</code></td>
+<td>Heltec WiFi LoRa 32 V3</td>
+<td>8 MB / -</td>
+<td>BLE</td>
+<td>SSD1306 OLED (upstream screens, second I2C bus), SX1262, Vext, LED, battery ADC</td>
+</tr>
+<tr>
+<td><code>heltec-wireless-paper</code></td>
+<td>Heltec Wireless Paper</td>
+<td>8 MB / -</td>
+<td>BLE</td>
+<td>2.13 in e-paper (V1.0 GxEPD2, V1.1+ heltec-eink-modules), SX1262, Vext, LED, battery ADC</td>
+</tr>
+<tr>
+<td><code>esp32-lite</code></td>
+<td>ESP32 Lite / LOLIN32 Lite</td>
+<td>4 MB / -</td>
 <td>SPP + BLE</td>
-<td>per product</td>
-<td></td>
-<td></td>
-<td>Same firmware as upstream v3.5, OTA from this fork</td>
+<td>LED</td>
+</tr>
+<tr>
+<td><code>lilygo-lora32-v21</code></td>
+<td>LilyGO TTGO LoRa32 V2.1</td>
+<td>4 MB / -</td>
+<td>SPP + BLE</td>
+<td>SSD1306 OLED (upstream screens), SX1276, microSD, battery ADC</td>
+</tr>
+<tr>
+<td><code>lolin-s3-pro</code></td>
+<td>Wemos LOLIN S3 Pro</td>
+<td>16 MB / 8 MB</td>
+<td>BLE</td>
+<td>WS2812, microSD, battery ADC, LOLIN TFT port pins pre-filled</td>
+</tr>
+<tr>
+<td><code>es3c28p-cyd-s3</code></td>
+<td>ES3C28P 2.8 in CYD-S3</td>
+<td>16 MB / 8 MB</td>
+<td>BLE</td>
+<td>ILI9341V IPS TFT, FT6336G touch, WS2812, microSD (SPI mode on the SDMMC wiring), battery ADC</td>
+</tr>
+<tr>
+<td><code>tenstar-t-display</code></td>
+<td>TENSTAR / TTGO T-Display</td>
+<td>4 MB / -</td>
+<td>SPP + BLE</td>
+<td>ST7789 135x240, two buttons, battery ADC with enable</td>
+</tr>
+<tr>
+<td><code>lilygo-t-beam-supreme</code></td>
+<td>LilyGO T-Beam Supreme</td>
+<td>8 MB / 8 MB</td>
+<td>BLE</td>
+<td>SH1106 OLED, SX1262, AXP2101 rails, microSD</td>
+</tr>
+<tr>
+<td><code>seeed-xiao-esp32-s3</code></td>
+<td>Seeed XIAO ESP32S3</td>
+<td>8 MB / 8 MB</td>
+<td>BLE</td>
+<td>LED</td>
+</tr>
+<tr>
+<td><code>m5stack-cores3</code></td>
+<td>M5Stack CoreS3</td>
+<td>16 MB / 8 MB</td>
+<td>BLE</td>
+<td>ILI9342C TFT, FT6336U touch, AXP2101 + AW9523B, PMIC battery</td>
+</tr>
+<tr>
+<td><code>m5stack-core2</code></td>
+<td>M5Stack Core2</td>
+<td>16 MB / 8 MB</td>
+<td>SPP + BLE</td>
+<td>ILI9342C TFT, FT6336U touch, AXP192 / AXP2101, microSD, PMIC battery</td>
+</tr>
+<tr>
+<td><code>adafruit-feather-esp32-s3</code></td>
+<td>Adafruit Feather ESP32-S3</td>
+<td>4 MB / 2 MB</td>
+<td>BLE</td>
+<td>NeoPixel and STEMMA QT power pins, MAX17048</td>
 </tr>
 </tbody>
 </table>
-<p>Any other board in <code>tools/boards.json</code> (S3 Super Mini, T-Display-S3, Heltec V3, ESP32 Lite, LoRa32, Lolin S3 Pro, ES3C28P, T-Beam Supreme, XIAO S3, M5Stack CoreS3, Feather S3, T-Display) can be built with <code>tools/build.sh &lt;board id&gt;</code> and from the Studio cloud compiler; <code>tools/target_for_board.py</code> derives the FQBN, partition table and feature set from its chip and flash size. Single-core RISC-V parts (ESP32-C3/C6), the RP2040/RP2350 and the nRF52840 boards that the Studio lists cannot run this firmware (it pins tasks to two cores); <code>tools/boards.json</code> records why.</p>
+<p><strong>Lite tier: RTK Lite</strong> (<code>tools/build_lite.sh &lt;target&gt;</code>): <code>yd-esp32-c3</code>, <code>esp32-c3-supermini</code>, <code>esp32-c3-oled-12864</code>, <code>esp32-c6-devkit</code>, <code>seeed-xiao-esp32-c6</code>, <code>waveshare-c6-lcd-147</code>, <code>raspberry-pi-pico</code>, <code>raspberry-pi-pico-w</code>, <code>raspberry-pi-pico-2-w</code>, <code>lilygo-t-echo</code>, plus <code>esp32-devkitc</code> as a lighter alternative. Pins: <code>Firmware/RTK_Lite/LiteBoards.h</code>. Why these boards cannot run RTK Everywhere: <a href="../MEMORY/">MEMORY.md</a>.</p>
+<h3 id="33-board-hardware-in-the-full-firmware">3.3 Board hardware in the full firmware<a class="headerlink" href="#33-board-hardware-in-the-full-firmware" title="Permanent link"></a></h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Power</td>
+<td><code>DiyPower.ino</code></td>
+<td>Heltec Vext (low = on), enable pins (high = on), M5Stack CoreS3 (AXP2101 + AW9523B), Core2 (AXP192 or AXP2101, detected), T-Beam Supreme (AXP2101 rails). Second I2C bus. Battery from the PMIC. Power-off.</td>
+</tr>
+<tr>
+<td>Screens</td>
+<td><code>DiyUi.ino</code>, <code>DiyDisplay.cpp</code>, <code>DiyEinkHeltec.cpp</code></td>
+<td>Status screen (fix, satellites, accuracy, mode and corrections, Bluetooth / Wi-Fi / LoRa, battery, tilt, position) and a menu (rover/base, restart survey, Bluetooth mode, pairing, tilt alignment, mark point, Web Config, firmware update, screen off, power off). Drawn in its own task. SparkFun OLEDs and SSD1306 / SSD1315 128x64 panels keep the upstream SparkFun screens and button menu (<code>Display.ino</code>).</td>
+</tr>
+<tr>
+<td>Touch</td>
+<td><code>DiyUi.ino</code></td>
+<td>XPT2046 (SPI, or bit-banged when no SPI host is free), FT6336 / FT5x06, CST816, GT911. Tap opens the menu; tap a row to choose.</td>
+</tr>
+<tr>
+<td>Inputs</td>
+<td><code>DiyUi.ino</code></td>
+<td>Four buttons with functions (<code>DIY_BUTTON_FUNC_e</code>), active-low or active-high, pull-up or pull-down; EC11 encoder (interrupts); 4x4 keypad on GPIO or a PCF8574. Plus the upstream mode button.</td>
+</tr>
+<tr>
+<td>LEDs</td>
+<td><code>DiyUi.ino</code></td>
+<td>Four LEDs with functions (<code>DIY_LED_FUNC_e</code>), WS2812B / SK6812 (cycle-counted driver) and APA102 strips, beeper.</td>
+</tr>
+<tr>
+<td>SPI buses</td>
+<td><code>DiyUi.ino</code> <code>diySpiFor()</code></td>
+<td>The microSD, display, touch and LoRa radio share an SPI host when their pins match; otherwise the second host is used.</td>
+</tr>
+<tr>
+<td>LoRa</td>
+<td><code>DiyLora.ino</code>, <code>DiyRadio.cpp</code></td>
+<td>Base sends its receiver's RTCM, rover feeds what it hears to the receiver through the upstream corrections priority (<code>CORR_RADIO_LORA</code>). SX1262 / SX1276 (RadioLib), EBYTE E22 / E32, REYAX RYLR998 / 896. Same packets as RTK Lite.</td>
+</tr>
+<tr>
+<td>Tilt</td>
+<td><code>DiyTilt.ino</code></td>
+<td>See <a href="../TILT/">TILT.md</a>. I2C IMUs through <code>DiyRtkCore/ImuI2c.h</code>; 6-position accelerometer calibration.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="4-how-hardware-is-selected-in-the-web-guis">4. How hardware is selected in the web GUIs<a class="headerlink" href="#4-how-hardware-is-selected-in-the-web-guis" title="Permanent link"></a></h2>
 <p>There are two GUIs.</p>
 <ol>
-<li><strong>RTK Firmware Studio</strong> (the React app, <code>src/</code>). This is the design tool. You pick a board (<code>src/data/boards.ts</code>), GNSS (<code>src/data/gnssModules.ts</code>), tilt/IMU, role and comms (<code>RoleAndComms.tsx</code>), add-on screens, SD and LoRa (<code>AddonAccessoriesEditor.tsx</code>), switches and LEDs (<code>SwitchesLedsEditor.tsx</code>) and edits pins (<code>PinMatrixEditor.tsx</code>). <code>src/utils/pinAllocator.ts</code> resolves conflicts. <code>CodeOutputModal.tsx</code> shows a design header, <code>board_config.json</code> and a <code>platformio.ini</code>. <code>CloudCompilerModal.tsx</code> now sends the compact firmware <code>user_config.h</code> (<code>generateFirmwareUserConfig()</code>), which only contains what the firmware reads (<code>BOARD_ID_*</code>, <code>DIY_PIN_*</code>, <code>DIY_GNSS_TYPE_DEFAULT</code>, <code>DIY_IMU_TYPE_DEFAULT</code>), dispatches <code>compile_firmware.yml</code> and flashes the result with esptool-js over Web Serial.</li>
-<li><strong>On-device Web Config</strong> (<code>Firmware/RTK_Everywhere/AP-Config/</code>, served by the ESP32 in AP or station mode). This is where a running unit is configured. A DIY unit shows a new <strong>DIY Hardware</strong> card (board name, Bluetooth type, pin check, tilt status, every <code>diy*</code> setting) and the usual Instrument Configuration card (Enable Tilt Compensation, pole length, antenna phase centre). The same settings are in the serial menu (System → <code>w</code>) and the CLI (<code>$SPSET,diyPinGnssTx,17</code>). Pin and type changes apply after a reboot.</li>
+<li><strong>RTK Firmware Studio</strong> (the React app, <code>src/</code>). This is the design tool. You pick a board (<code>src/data/boards.ts</code>), GNSS (<code>src/data/gnssModules.ts</code>), tilt/IMU, role and comms (<code>RoleAndComms.tsx</code>), add-on screens, SD and LoRa (<code>AddonAccessoriesEditor.tsx</code>), switches and LEDs (<code>SwitchesLedsEditor.tsx</code>) and edits pins (<code>PinMatrixEditor.tsx</code>). <code>src/utils/pinAllocator.ts</code> resolves conflicts. <code>CodeOutputModal.tsx</code> shows a design header, <code>board_config.json</code> and a <code>platformio.ini</code>. <code>CloudCompilerModal.tsx</code> sends the compact firmware <code>user_config.h</code> (<code>generateFirmwareUserConfig()</code>), which only contains what the firmware reads (<code>BOARD_ID_*</code>, <code>DIY_PIN_*</code>, <code>DIY_HW_*</code>, <code>DIY_GNSS_TYPE_DEFAULT</code>, <code>DIY_IMU_TYPE_DEFAULT</code>), dispatches <code>compile_firmware.yml</code> with the board's build target and flashes the result with esptool-js over Web Serial (ESP32 targets) or shows UF2 instructions (Pico, T-Echo). Every board in <code>tools/boards.json</code> gets a card with an "RTK Everywhere (full)" or "RTK Lite" badge; <code>src/data/firmware.ts</code> holds the firmware enums and <code>src/utils/boardDefaults.ts</code> pre-fills a board's pins and hardware. RTK Lite boards also get the matching AT commands.</li>
+<li><strong>On-device Web Config</strong> (<code>Firmware/RTK_Everywhere/AP-Config/</code>, served by the ESP32 in AP or station mode). This is where a running unit is configured. A DIY unit shows a <strong>DIY Hardware</strong> card (board name, Bluetooth type, pin check, tilt status, then every <code>diy*</code> setting in seven groups: GNSS receiver, IMU and tilt, display and touch, buttons and LEDs, LoRa, power and battery, buses and microSD; generated from <code>tools/diy_settings.py</code>) and the usual Instrument Configuration card (Enable Tilt Compensation, pole length, antenna phase centre). The same settings are in the serial menu (System → <code>w</code>, also generated, with the 6-position accelerometer calibration) and the CLI (<code>$SPSET,diyPinGnssTx,17</code>). Pin and type changes apply after a reboot. A board's own screen and buttons give a short menu for field use (section 3.3).</li>
 </ol>
 <p><code>index.html</code> and <code>src/main.js</code> are compressed into <code>form.h</code> by <code>Firmware/Tools/*_zipper.py</code> (run by <code>tools/build.sh</code>, as upstream's Dockerfile does). <code>settingsDefaults.js</code> and <code>webConfigOptimizedSettings.h</code> are regenerated from <code>settings.h</code> by <code>generate_settings_defaults_js.py</code>; a DIY unit reports the Web Config model of the SparkFun platform with the same receiver, or <code>DIYN</code> for a generic NMEA receiver.</p>
 <h2 id="5-how-firmware-is-compiled">5. How firmware is compiled<a class="headerlink" href="#5-how-firmware-is-compiled" title="Permanent link"></a></h2>
-<p><code>tools/build.sh &lt;target|board id|all&gt;</code> is the only build path. CI, the release workflow, the Studio cloud compiler and Codespaces all call it.</p>
+<p><code>tools/build.sh &lt;target|all&gt;</code> builds RTK Everywhere and <code>tools/build_lite.sh &lt;target|all&gt;</code> builds RTK Lite. CI, the release workflow, the Studio cloud compiler and Codespaces all call them; <code>tools/target_for_board.py</code> maps a Studio board id to the tier and target.</p>
 <ol>
 <li><code>tools/setup-toolchain.sh</code> (once): arduino-cli, <code>esp32:esp32@3.0.7</code>, the library versions pinned in upstream's <code>Firmware/Dockerfile</code>, SparkFun's <code>ESP32_BleSerial</code> fork and its patch, SparkFun's patched <code>libbt.a</code>/mbedTLS for the ESP32, and the partition tables.</li>
-<li>Regenerate <code>Board_Profiles.h</code>, <code>settingsDefaults.js</code>, <code>webConfigOptimizedSettings.h</code> and <code>form.h</code>.</li>
-<li>Look up the target in <code>tools/targets.txt</code> (or derive it with <code>tools/target_for_board.py</code>): FQBN, partition table, app size limit and defines.</li>
-<li><code>arduino-cli compile</code> with <code>-DFIRMWARE_VERSION_MAJOR/MINOR</code> from <code>tools/VERSION</code>.</li>
+<li>Regenerate <code>Board_Profiles.h</code>, the <code>DiySettings*.h</code> files, the Web Config card, <code>targets.txt</code>, <code>settingsDefaults.js</code>, <code>webConfigOptimizedSettings.h</code> and <code>form.h</code>.</li>
+<li>Look up the target in <code>tools/targets.txt</code> (generated from <code>tools/boards.json</code>): FQBN, partition table, app size limit and defines.</li>
+<li><code>arduino-cli compile</code> with <code>-DFIRMWARE_VERSION_MAJOR/MINOR/PATCH/UNIVERSAL</code> from <code>tools/VERSION</code> (3.5u, see FIRMWARE_UPDATES.md) and <code>--library Firmware/libraries/DiyRtkCore</code>.</li>
 <li>Write <code>build/&lt;target&gt;/</code>: the app <code>.bin</code>, <code>*_merged_flash_at_0x0.bin</code>, bootloader, partitions, <code>.elf</code>, <code>FLASHING.txt</code> and <code>compile.log</code>.</li>
 </ol>
 <table>
@@ -3306,7 +3494,7 @@
 <td><code>Firmware/RTKEverywhere_8MB.csv</code> (upstream)</td>
 <td>3.87 MB × 2</td>
 <td>yes</td>
-<td>Ethernet, cellular, mosaic-X5, SparkFun LoRa, BQ40Z50, MP2762A (not usable on a BlueSMiRF)</td>
+<td>Boards without PSRAM (BlueSMiRF, Heltec V3, Wireless Paper): Ethernet, cellular, mosaic-X5, SparkFun STM32WL LoRa, BQ40Z50, MP2762A. 8 MB boards with PSRAM keep everything.</td>
 </tr>
 <tr>
 <td>4 MB</td>
@@ -3317,6 +3505,7 @@
 </tr>
 </tbody>
 </table>
+<p>Flash and RAM per board and the limits behind these choices: <a href="../MEMORY/">MEMORY.md</a>.</p>
 <p>ESP32-S3 builds link <code>BtClassicStubs.cpp</code> (the S3 has no Bluetooth Classic) and switch to BLE at run time.</p>
 <h2 id="6-gnss-receivers-in-the-firmware">6. GNSS receivers in the firmware<a class="headerlink" href="#6-gnss-receivers-in-the-firmware" title="Permanent link"></a></h2>
 <table>
@@ -3354,10 +3543,10 @@
 <td>16 MB builds only</td>
 </tr>
 <tr>
-<td>Bynav M10/M20/M21 (WitMotion WTRTK-M10/M20), ComNav K8xx/K9xx, Allystar TAU1312, SkyTraq PX1122R/PX1172RH, Quectel LC29H, any NMEA receiver</td>
-<td><code>GNSS_Generic</code> (new)</td>
+<td>Bynav M10/M20/M21 (WitMotion WTRTK-M10/M20), ComNav K8xx/K9xx, Allystar TAU1312, SkyTraq PX1122R/PX1172RH, NavSpark NS-HP-GL / NS-HP-5, Quectel LC29H, Quectel LG69T, ST Teseo-LIV4F (DGNSS), ICOE CM260R, any NMEA receiver</td>
+<td><code>GNSS_Generic</code> with <code>DiyRtkCore/GnssProfiles.h</code></td>
 <td>chosen in settings</td>
-<td>Sends the documented setup commands, parses GGA/RMC/GST, writes RTCM to the receiver. Rover only.</td>
+<td>Sends the documented setup commands (the same scripts RTK Lite uses, host-tested), parses GGA/RMC/GST, writes RTCM to the receiver. Rover only.</td>
 </tr>
 </tbody>
 </table>
@@ -3366,6 +3555,7 @@
 <li><strong>USB, first time</strong>: flash <code>*_merged_flash_at_0x0.bin</code> at 0x0 with <code>esptool.py</code> or https://espressif.github.io/esptool-js/, or with the Studio's flasher (esptool-js).</li>
 <li><strong>Over the air (8 MB and 16 MB boards)</strong>: System → Firmware, or Web Config. The firmware reads <code>variants/&lt;board&gt;.csv</code> from this repository's <code>firmware-binaries</code> branch, which <code>release.yml</code> fills from each GitHub release. See FIRMWARE_UPDATES.md.</li>
 <li><strong>Web Config upload</strong>: upload the app <code>.bin</code> (8 MB+ boards).</li>
+<li><strong>RTK Lite boards</strong>: ESP32-C3/C6 take the merged <code>.bin</code> at 0x0; the Pico, Pico W, Pico 2 W and T-Echo take the <code>.uf2</code> on their USB drive (<a href="../RTK_LITE/">RTK_LITE.md</a>).</li>
 </ul>
 <h2 id="8-feature-and-hardware-inventory">8. Feature and hardware inventory<a class="headerlink" href="#8-feature-and-hardware-inventory" title="Permanent link"></a></h2>
 <h3 id="81-already-in-the-repository-before-this-round">8.1 Already in the repository before this round<a class="headerlink" href="#81-already-in-the-repository-before-this-round" title="Permanent link"></a></h3>
@@ -3413,9 +3603,24 @@
 <li>Compact firmware <code>user_config.h</code>, a working esptool-js flasher, and a cloud compiler that works.</li>
 <li><strong>Documentation:</strong> architecture, upstreams, fixes, building, firmware updates, tilt and hardware research.</li>
 </ul>
+<h3 id="83-added-in-the-second-round-2026-12-22-after-roberts-review">8.3 Added in the second round (2026-12-22, after Robert's review)<a class="headerlink" href="#83-added-in-the-second-round-2026-12-22-after-roberts-review" title="Permanent link"></a></h3>
+<p>Robert asked for every board, receiver, IMU and accessory of the original AI Studio design, the boards' own screens and controls, documentation of memory limits, lighter firmware for small MCUs, and SparkFun version numbers with a <code>u</code>.</p>
+<ul>
+<li><strong>Boards:</strong> 21 RTK Everywhere boards (all ESP32 / ESP32-S3 boards of the AI Studio list, the M5Stack Core2 and the 3.5 in CYD) and 11 RTK Lite targets (ESP32-C3/C6, Pico, Pico W, Pico 2 W, T-Echo, DevKitC). Pins re-checked against maker documents where they exist; corrections are in FIXES.md.</li>
+<li><strong>RTK Lite</strong> firmware and the <strong>DiyRtkCore</strong> shared library (section 1).</li>
+<li><strong>Receivers:</strong> LG69T, Teseo-LIV4F, CM260R and NavSpark setup scripts; Allystar GST output.</li>
+<li><strong>IMUs:</strong> ICM-20948, BNO085/086 over I2C, MPU-6050/6500/9250; 6-position accelerometer calibration.</li>
+<li><strong>Board hardware</strong> (section 3.3): 22 display types, 5 touch types, buttons with functions and polarity, encoder, GPIO and I2C keypads, LEDs with functions, LED strips, beeper, 6 LoRa options, 6 power controllers.</li>
+<li><strong>Settings generator</strong> (<code>tools/diy_settings.py</code>) for the settings, the Web Config card and the serial menu.</li>
+<li><strong>Version 3.5u</strong> and per-board CI and release builds for both tiers, generated from the board table.</li>
+<li><strong>Studio:</strong> all boards with tier badges, firmware enums, <code>DIY_HW_*</code> output, Lite AT commands and build routing.</li>
+<li><strong>Docs:</strong> <a href="../HARDWARE_INVENTORY/">HARDWARE_INVENTORY.md</a>, <a href="../MEMORY/">MEMORY.md</a>, <a href="../RTK_LITE/">RTK_LITE.md</a>.</li>
+</ul>
 <h2 id="9-known-limits">9. Known limits<a class="headerlink" href="#9-known-limits" title="Permanent link"></a></h2>
 <ul>
-<li>The CYD's TFT and touch screen, the T-Display-S3 parallel LCD and other TFTs are not driven yet (I2C OLEDs are). The board still works as a Bluetooth/Wi-Fi rover.</li>
+<li>Nothing in this round has run on hardware: every board, screen, touch controller, PMIC sequence and radio is compiled and (for the shared code) host-tested only. Touch coordinates per rotation, panel offsets and the PMIC register sequences come from vendor and community sources and need a bench check per board.</li>
+<li>On the classic ESP32, "Power off" stops the unit like upstream <code>powerDown()</code> (deep sleep does not fit in IRAM, <a href="../MEMORY/">MEMORY.md</a>); PMIC boards (Core2) switch off. ESP32-S3 boards deep-sleep and wake on the first button.</li>
+<li>The M5Stack CoreS3 microSD shares GPIO35 with the LCD DC line and is off by default. SDMMC-only card slots work only where DAT3 reaches a GPIO (SPI mode).</li>
 <li><code>GNSS_Generic</code> is rover-only. Base mode needs a full driver (LG290P, UM98x, ZED).</li>
 <li>The DIY boot path was smoke-tested in Espressif QEMU up to Bluetooth start (QEMU has no radio), not on a physical board.</li>
 <li>The low-cost IMU tilt filter is tested in simulation (<code>tools/tilt_host_test</code>, 54 cases, worst attitude-induced tip error 17 mm at up to 25° tilt) but <strong>not yet on hardware</strong>. Validate on a known mark before survey use (TILT.md).</li>
@@ -3444,7 +3649,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 14:20:32 UTC"><span class="timeago" datetime="2026-12-22T14:20:32+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 14:20:32 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 20:28:53 UTC"><span class="timeago" datetime="2026-12-22T20:28:53+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 20:28:53 UTC">2026-12-22</span>
   </span>
 
     

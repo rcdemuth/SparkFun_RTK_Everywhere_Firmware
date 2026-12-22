@@ -2956,10 +2956,14 @@
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>tools/build.sh<span class="w"> </span>cyd-esp32-2432s028<span class="w">  </span><span class="c1"># one board</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>tools/build.sh<span class="w"> </span>all<span class="w">                 </span><span class="c1"># every target in tools/targets.txt</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>tools/build.sh<span class="w"> </span>--list<span class="w">              </span><span class="c1"># list targets</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>tools/build.sh<span class="w"> </span>lilygo-t-display-s3<span class="w"> </span><span class="c1"># any board id in tools/boards.json</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>tools/build.sh<span class="w"> </span>lilygo-t-display-s3<span class="w"> </span><span class="c1"># any RTK Everywhere board in tools/boards.json</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>tools/setup-toolchain-lite.sh<span class="w">      </span><span class="c1"># once, for RTK Lite (arduino-pico, Adafruit nRF52, Lite libraries)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>tools/build_lite.sh<span class="w"> </span>raspberry-pi-pico-w<span class="w">   </span><span class="c1"># one RTK Lite board</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>tools/build_lite.sh<span class="w"> </span>all<span class="w">                   </span><span class="c1"># every target in tools/targets_lite.txt</span>
 </code></pre></div>
 <ol>
-<li>Download <code>build/&lt;target&gt;/*_merged_flash_at_0x0.bin</code> (right-click → Download) and flash it at 0x0 with https://espressif.github.io/esptool-js/ (Chrome or Edge), or with <code>esptool.py write_flash 0x0 &lt;file&gt;</code>.</li>
+<li>Download <code>build/&lt;target&gt;/*_merged_flash_at_0x0.bin</code> (right-click → Download) and flash it at 0x0 with https://espressif.github.io/esptool-js/ (Chrome or Edge), or with <code>esptool.py write_flash 0x0 &lt;file&gt;</code>. RTK Lite output is in <code>build/lite/&lt;target&gt;/</code> (merged <code>.bin</code> for ESP32-C3/C6, <code>.uf2</code> for the Pico boards and the T-Echo).</li>
 </ol>
 <p><code>npm run firmware</code>, <code>npm run firmware:all</code> and <code>npm run test:tilt</code> do the same. <code>npm run dev</code> starts the Studio on port 3000.</p>
 <h2 id="local-machine">Local machine<a class="headerlink" href="#local-machine" title="Permanent link"></a></h2>
@@ -2982,7 +2986,7 @@
 <tr>
 <td><code>VERSION</code></td>
 <td><code>tools/VERSION</code></td>
-<td><code>MAJOR.MINOR</code> compiled in (FIRMWARE_UPDATES.md)</td>
+<td>SparkFun's version plus <code>u</code>, e.g. <code>3.5u</code> or <code>3.5.1u</code> (FIRMWARE_UPDATES.md)</td>
 </tr>
 <tr>
 <td><code>DEBUG_LEVEL</code></td>
@@ -3019,17 +3023,17 @@
 <tr>
 <td><code>build-firmware.yml</code></td>
 <td>Push / PR to <code>main</code>, manual</td>
-<td>Host tests, Studio type check and build, firmware for all 6 targets. Binaries are attached to the run as artifacts.</td>
+<td>Checks that generated files are current, host tests, Studio type check and build, then every RTK Everywhere target (<code>tools/targets.txt</code>) and every RTK Lite target (<code>tools/targets_lite.txt</code>) in parallel. Binaries are attached to the run as artifacts.</td>
 </tr>
 <tr>
 <td><code>release.yml</code></td>
-<td>Tag <code>v*</code> or manual</td>
-<td>Builds all targets with the tag version, creates a GitHub release with every binary, and publishes OTA files to <code>firmware-binaries</code></td>
+<td>Tag <code>v*</code> (e.g. <code>v3.5u</code>) or manual</td>
+<td>Builds all targets of both tiers with the tag version, creates a GitHub release with every binary, and publishes OTA files to <code>firmware-binaries</code></td>
 </tr>
 <tr>
 <td><code>compile_firmware.yml</code></td>
 <td>Studio cloud compiler (manual)</td>
-<td>One board with your <code>user_config.h</code></td>
+<td>One board with your <code>user_config.h</code>; RTK Lite boards go to <code>tools/build_lite.sh</code></td>
 </tr>
 <tr>
 <td><code>deploy.yml</code></td>
@@ -3049,56 +3053,12 @@
 </tbody>
 </table>
 <h2 id="targets">Targets<a class="headerlink" href="#targets" title="Permanent link"></a></h2>
-<p><code>tools/targets.txt</code>. Each line holds: name, FQBN, partition table, app size limit, defines, notes. 4 MB targets add <code>-DDISABLE_ETHERNET -DDISABLE_CELLULAR -DDISABLE_MOSAICX5 -DDISABLE_LORA -DDISABLE_BQ40Z50 -DDISABLE_MP2762A_CHARGER</code>. To add a board, add it to <code>tools/boards.json</code>, then (optionally) a line to <code>tools/targets.txt</code> and the CI matrix.</p>
-<p>Measured in GitHub Actions on 2026-12-22 (v3.51, core 3.0.7, PR #1):</p>
-<table>
-<thead>
-<tr>
-<th>Target</th>
-<th>App size (bytes)</th>
-<th>Limit</th>
-<th>Use</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>sparkfun-rtk</td>
-<td>3,432,720</td>
-<td>4,055,040</td>
-<td>85 %</td>
-</tr>
-<tr>
-<td>sparkfun-bluesmirf-v2</td>
-<td>3,212,352</td>
-<td>4,055,040</td>
-<td>79 %</td>
-</tr>
-<tr>
-<td>esp32-devkitc</td>
-<td>3,182,832</td>
-<td>3,866,624</td>
-<td>82 %</td>
-</tr>
-<tr>
-<td>esp32-wrover-devkit-16mb</td>
-<td>3,432,112</td>
-<td>4,055,040</td>
-<td>85 %</td>
-</tr>
-<tr>
-<td>cyd-esp32-2432s028</td>
-<td>3,182,816</td>
-<td>3,866,624</td>
-<td>82 %</td>
-</tr>
-<tr>
-<td>esp32-s3-devkitc-1</td>
-<td>3,005,920</td>
-<td>4,055,040</td>
-<td>74 %</td>
-</tr>
-</tbody>
-</table>
+<ul>
+<li><strong>RTK Everywhere:</strong> <code>tools/targets.txt</code>, generated from <code>tools/boards.json</code> by <code>tools/gen_board_profiles.py</code> (do not edit it by hand). Each line holds: name, FQBN, partition table, app size limit, defines, notes. Boards without PSRAM and 4 MB boards add <code>-DDISABLE_ETHERNET -DDISABLE_CELLULAR -DDISABLE_MOSAICX5 -DDISABLE_LORA -DDISABLE_BQ40Z50 -DDISABLE_MP2762A_CHARGER</code> (<code>DISABLE_LORA</code> is SparkFun's STM32WL radio, not the DIY LoRa link).</li>
+<li><strong>RTK Lite:</strong> <code>tools/targets_lite.txt</code> (name, FQBN, defines, notes); pins in <code>Firmware/RTK_Lite/LiteBoards.h</code>.</li>
+</ul>
+<p>To add an RTK Everywhere board: add a record to <code>tools/boards.json</code> (tier <code>full</code>, target, FQBN, partitions, pins, hw), run <code>python3 tools/gen_board_profiles.py</code>, commit. CI picks it up automatically. To add a setting: add it to <code>tools/diy_settings.py</code> and run the same generator.</p>
+<p>Sizes of every target, and what each tier leaves out: <a href="../MEMORY/">MEMORY.md</a>.</p>
 <h2 id="smoke-test-in-qemu">Smoke test in QEMU<a class="headerlink" href="#smoke-test-in-qemu" title="Permanent link"></a></h2>
 <p><code>tools/qemu_smoke.sh &lt;classic ESP32 target&gt;</code> boots the merged image in Espressif's QEMU and prints the serial log. QEMU has no radio, so the boot stops at the Bluetooth controller. Everything before that runs: board identification, DIY pins, settings, I2C and GNSS detection. Two DIY boot bugs were found this way (FIXES.md F19, F20).</p>
 
@@ -3123,7 +3083,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 14:20:26 UTC"><span class="timeago" datetime="2026-12-22T14:20:26+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 14:20:26 UTC">2026-12-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 22, 2026 20:48:06 UTC"><span class="timeago" datetime="2026-12-22T20:48:06+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 22, 2026 20:48:06 UTC">2026-12-22</span>
   </span>
 
     
