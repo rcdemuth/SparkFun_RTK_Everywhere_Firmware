@@ -22,7 +22,7 @@ jobs:
     name: Host tests (tilt EKF, IMU parsers, NMEA)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run host tests
         run: tools/tilt_host_test/run.sh
 
@@ -30,10 +30,10 @@ jobs:
     name: Studio web app (type check + build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
       - run: npm ci
       - run: npm run lint
       - run: npm run build
@@ -52,9 +52,9 @@ jobs:
           - cyd-esp32-2432s028
           - esp32-s3-devkitc-1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Cache Arduino core and libraries
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.arduino15
@@ -66,7 +66,7 @@ jobs:
       - name: Build
         run: tools/build.sh ${{ matrix.target }}
       - name: Upload binaries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firmware-${{ matrix.target }}
           path: |

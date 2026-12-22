@@ -48,8 +48,8 @@ jobs:
       matrix:
         target: [sparkfun-rtk, sparkfun-bluesmirf-v2, esp32-devkitc, esp32-wrover-devkit-16mb, cyd-esp32-2432s028, esp32-s3-devkitc-1]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.arduino15
@@ -61,7 +61,7 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
           ENABLE_DEVELOPER: ${{ needs.version.outputs.rc == '1' && 'true' || 'false' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.target }}
           path: build/${{ matrix.target }}/
@@ -71,10 +71,10 @@ jobs:
     needs: [version, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
       - name: Build the CRC tool
