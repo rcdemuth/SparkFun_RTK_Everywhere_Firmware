@@ -1,7 +1,7 @@
 name: Release firmware
 
-# Push a tag like v3.51 (or run manually with a version) to:
-#  1. build every target in tools/targets.txt,
+# Push a tag like v3.5u (or run manually with a version) to:
+#  1. build every target in tools/targets.txt (RTK Everywhere) and tools/targets_lite.txt (RTK Lite),
 #  2. publish a GitHub release on THIS repository with a .bin and a merged flash image per board,
 #  3. copy the binaries and one OTA CSV per board to the firmware-binaries branch, which is where the
 #     firmware's over-the-air update looks (OTA_GITHUB_RAW_BASE in RTK_Everywhere.ino).
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version, MAJOR.MINOR (e.g. 3.51). Creates tag vMAJOR.MINOR'
+        description: 'Version: SparkFun release + u, e.g. 3.5u (or 3.5.1u for a DIY-only update). Creates tag v<version>'
         required: true
         type: string
       prerelease:
@@ -30,14 +30,21 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       rc: ${{ steps.v.outputs.rc }}
+      full: ${{ steps.t.outputs.full }}
+      lite: ${{ steps.t.outputs.lite }}
     steps:
+      - uses: actions/checkout@v7
+      - id: t
+        run: |
+          echo "full=$(tools/build.sh --list | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')" >> $GITHUB_OUTPUT
+          echo "lite=$(tools/build_lite.sh --list | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')" >> $GITHUB_OUTPUT
       - id: v
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then v="${GITHUB_REF_NAME#v}"; else v="${{ inputs.version }}"; fi
           case "$v" in *-rc*|*RC*) rc=1;; *) rc=0;; esac
           [ "${{ inputs.prerelease }}" = "true" ] && rc=1
           v="${v%%-*}"
-          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+$' || { echo "::error::Version must be MAJOR.MINOR, got $v"; exit 1; }
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?u$' || { echo "::error::Version must be SparkFun's MAJOR.MINOR plus u (3.5u, 3.5.1u), got $v"; exit 1; }
           echo "version=$v" >> $GITHUB_OUTPUT; echo "rc=$rc" >> $GITHUB_OUTPUT
 
   build:
@@ -46,7 +53,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        target: [sparkfun-rtk, sparkfun-bluesmirf-v2, esp32-devkitc, esp32-wrover-devkit-16mb, cyd-esp32-2432s028, esp32-s3-devkitc-1]
+        target: ${{ fromJson(needs.version.outputs.full) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -67,8 +74,33 @@ jobs:
           path: build/${{ matrix.target }}/
           retention-days: 7
 
+  build-lite:
+    needs: version
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        target: ${{ fromJson(needs.version.outputs.lite) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.arduino15
+            ~/.arduino-lite
+            ~/Arduino-lite
+            ~/.local/bin/arduino-cli
+          key: arduino-lite-${{ hashFiles('tools/setup-toolchain-lite.sh', 'tools/setup-toolchain.sh') }}
+      - run: tools/setup-toolchain-lite.sh
+      - run: tools/build_lite.sh ${{ matrix.target }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lite-${{ matrix.target }}
+          path: build/lite/${{ matrix.target }}/
+          retention-days: 7
+
   publish:
-    needs: [version, build]
+    needs: [version, build, build-lite]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

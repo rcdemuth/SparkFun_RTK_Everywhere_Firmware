@@ -1913,7 +1913,7 @@ void loraEsp32UartConfigure8E1(HardwareSerial * loraSerial)
     int tx;
 
     // Select the ESP32 UART that connects to the LoRa chip
-    if ((productVariant == RTK_TORCH) && (loraSerial != &Serial))
+    if ((productVariant == RTK_TORCH) && ((void *)loraSerial != (void *)&Serial))
     {
         rx = pin_GnssUart_RX;
         tx = pin_GnssUart_TX;
@@ -1967,7 +1967,7 @@ void loraEsp32UartRestore(HardwareSerial * loraSerial)
     {
         if (productVariant == RTK_TORCH)
         {
-            if (loraSerial != &Serial)
+            if ((void *)loraSerial != (void *)&Serial)
             {
                 // Back to the UM980 at the rate the GNSS UART was started with (beginGnssUart)
                 uint32_t gnssRate = settings.dataPortBaud;
@@ -1995,7 +1995,7 @@ void loraSerialCapture(HardwareSerial * loraSerial, uint32_t serialConfig)
     loraSerial->flush();
     if (productVariant == RTK_TORCH)
     {
-        if (loraSerial == &Serial)
+        if ((void *)loraSerial == (void *)&Serial)
         {
             // Connect ESP32 UART 0 to LoRa / STM32WL UART 2
             muxSelectLoRaCommunication(serialConfig);
@@ -2026,7 +2026,7 @@ void loraSerialRelease(HardwareSerial * loraSerial)
     loraSerial->flush();
     if (productVariant == RTK_TORCH)
     {
-        if (loraSerial == &Serial)
+        if ((void *)loraSerial == (void *)&Serial)
             // Connect ESP32 UART 0 to CH340 (USB)
             muxSelectUsb();
         else

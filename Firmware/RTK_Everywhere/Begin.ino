@@ -1276,7 +1276,12 @@ void uart0SetBaud(uint32_t baudRate, uint32_t serialConfig)
 
     Serial.flush(); // Finish sending at the old rate
     Serial.end();   // We must end before we begin otherwise the UART settings are corrupted
+#if ARDUINO_USB_CDC_ON_BOOT
+    Serial.begin(baudRate); // DIY fork: console on native USB (USB CDC) has no UART framing to set
+    (void)serialConfig;
+#else
     Serial.begin(baudRate, serialConfig);
+#endif
     serialInputClear(&Serial);
     uart0BaudCurrent = baudRate;
     currentSerialConfig = serialConfig;

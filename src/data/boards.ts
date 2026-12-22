@@ -1,6 +1,11 @@
-import { BoardDefinition } from '../types/config';
+import { BoardDefinition, ChipFamily } from '../types/config';
+import { FIRMWARE_BOARDS, FirmwareBoardPins } from './boardPins.generated';
 
-export const BOARDS: BoardDefinition[] = [
+// The Studio's board list. tools/boards.json (FIRMWARE_BOARDS) is the single source of truth for the
+// firmware: syncFromFirmware() below overwrites the pin defaults, flash, PSRAM and Bluetooth Classic of
+// every entry that has a firmware profile, and any FIRMWARE_BOARDS board missing here is appended
+// automatically. The cost, pros/cons and descriptions are Studio-only metadata.
+const STUDIO_BOARDS: BoardDefinition[] = [
   // --- Added 2026-12-22 (DIY builder fork): verified pin plans, see docs/hardware/PINOUTS.md ---
   {
     id: 'sparkfun-bluesmirf-v2',
@@ -307,8 +312,8 @@ export const BOARDS: BoardDefinition[] = [
       i2cScl: 7,
       displayCs: 14,
       displayDc: 15,
-      displayRst: 22,
-      sdCs: 10,
+      displayRst: 21, // 2026-12-22: RST 21, backlight 22, SD CS 4 (docs/RTK_LITE.md wiring table)
+      sdCs: 4,
       ledStatus: 8,
       btnUser: 9,
     },
@@ -702,7 +707,7 @@ export const BOARDS: BoardDefinition[] = [
   },
   {
     id: 'm5stack-cores3',
-    name: 'M5Stack CoreS3 / Core2 (Rugged IP-Ready Enclosure)',
+    name: 'M5Stack CoreS3 (Rugged IP-Ready Enclosure; Core2 listed separately)',
     family: 'esp32-s3',
     flashSizeMB: 16,
     psramMB: 8,
@@ -830,4 +835,270 @@ export const BOARDS: BoardDefinition[] = [
     pros: ['Next-gen dual Arm Cortex-M33 / RISC-V core', 'Integrated Wi-Fi and BLE', 'Enhanced PIO hardware engines'],
     cons: ['Newer platform with evolving Arduino core support'],
   },
+  // --- Added 2026-12-22: boards that tools/boards.json defines and the Studio list lacked ---
+  {
+    id: 'esp32-wrover-devkit-16mb',
+    name: 'Generic ESP32-WROVER-E board (16 MB flash, 8 MB PSRAM)',
+    family: 'esp32',
+    flashSizeMB: 16,
+    psramMB: 8,
+    hasBluetoothClassic: true,
+    hasBLE: true,
+    hasWiFi: true,
+    hasLoRa: false,
+    hasDisplay: false,
+    displayType: 'none',
+    hasMicroSD: false,
+    hasBatteryMgmt: false,
+    batteryAdcPin: 35,
+    defaultPins: {
+      gnssTx: 27,
+      gnssRx: 26,
+      gnssReset: 25,
+      gnssPps: 34,
+      i2cSda: 21,
+      i2cScl: 22,
+      spiMosi: 23,
+      spiMiso: 19,
+      spiSclk: 18,
+      sdCs: 5,
+      ledStatus: 13,
+      btnUser: 0,
+    },
+    notes: 'Classic ESP32 with 16 MB flash and 8 MB PSRAM: the full RTK Everywhere feature set and OTA, plus Bluetooth Classic SPP. WROVER modules reserve GPIO16/17 for PSRAM. Firmware target: esp32-wrover-devkit-16mb.',
+    recommendedRole: 'both',
+    pros: ['Bluetooth Classic SPP and BLE', '16 MB flash: full features and OTA', 'PSRAM for large ring buffers'],
+    cons: ['GPIO16/17 unavailable (PSRAM)', 'No onboard display or charger'],
+  },
+  {
+    id: 'lilygo-t-display-s3',
+    name: 'LilyGO T-Display-S3 (1.9" ST7789 170x320, 16 MB / 8 MB)',
+    family: 'esp32-s3',
+    flashSizeMB: 16,
+    psramMB: 8,
+    hasBluetoothClassic: false,
+    hasBLE: true,
+    hasWiFi: true,
+    hasLoRa: false,
+    hasDisplay: true,
+    displayType: 'st7789_spi',
+    displayResolution: '170x320 ST7789 (8-bit parallel)',
+    hasTouch: false,
+    hasMicroSD: false,
+    hasBatteryMgmt: true,
+    batteryAdcPin: 4,
+    defaultPins: {
+      gnssTx: 43,
+      gnssRx: 44,
+      gnssReset: 11,
+      gnssPps: 10,
+      i2cSda: 18,
+      i2cScl: 17,
+      displayCs: 6,
+      displayDc: 7,
+      displayRst: 5,
+      touchIrq: 16,
+      btnUser: 0,
+    },
+    notes: '1.9-inch ST7789 on an 8-bit parallel bus, two buttons (BOOT = next, KEY = select) and a LiPo charger. GPIO15 (PIN_POWER_ON) must be high on battery. Touch version: CST816 on I2C 18/17. Firmware target: lilygo-t-display-s3.',
+    recommendedRole: 'rover',
+    pros: ['Bright 1.9" color screen with two buttons', '16 MB flash + 8 MB PSRAM', 'LiPo charger'],
+    cons: ['BLE only (no Bluetooth Classic)', 'Parallel display bus uses many GPIOs'],
+  },
+  {
+    id: 'm5stack-core2',
+    name: 'M5Stack Core2 (ESP32, 2.0" touch, AXP192 / AXP2101)',
+    family: 'esp32',
+    flashSizeMB: 16,
+    psramMB: 8,
+    hasBluetoothClassic: true,
+    hasBLE: true,
+    hasWiFi: true,
+    hasLoRa: false,
+    hasDisplay: true,
+    displayType: 'tft_spi_touch',
+    displayResolution: '320x240 ILI9342C + FT6336U',
+    hasTouch: true,
+    hasMicroSD: true,
+    hasBatteryMgmt: true,
+    defaultPins: {
+      gnssTx: 14, // Port C
+      gnssRx: 13, // Port C
+      gnssReset: -1,
+      gnssPps: 36, // Port B
+      i2cSda: 32, // Port A
+      i2cScl: 33,
+      spiMosi: 23,
+      spiMiso: 38,
+      spiSclk: 18,
+      displayCs: 5,
+      displayDc: 15,
+      touchIrq: 39,
+      sdCs: 4,
+    },
+    notes: 'Classic ESP32 in the M5Stack enclosure: 2.0" capacitive touch screen (the menu), microSD, battery and power chip. GNSS on Port C, PPS on Port B, I2C on Port A. Bluetooth Classic SPP and BLE. Firmware target: m5stack-core2.',
+    recommendedRole: 'rover',
+    pros: ['Finished enclosure with touch screen and battery', 'Bluetooth Classic SPP for Android GIS apps', 'microSD logging'],
+    cons: ['Fewer free GPIOs than a bare dev board'],
+  },
+  {
+    id: 'esp32-c3-supermini',
+    name: 'ESP32-C3 SuperMini (4 MB)',
+    family: 'esp32-c3',
+    flashSizeMB: 4,
+    psramMB: 0,
+    hasBluetoothClassic: false,
+    hasBLE: true,
+    hasWiFi: true,
+    hasLoRa: false,
+    hasDisplay: false,
+    hasMicroSD: false,
+    hasBatteryMgmt: false,
+    defaultPins: {
+      gnssTx: 21,
+      gnssRx: 20,
+      gnssReset: 10,
+      gnssPps: 3,
+      i2cSda: 4,
+      i2cScl: 5,
+      ledStatus: 8,
+      btnUser: 9,
+    },
+    notes: 'Tiny single-core RISC-V ESP32-C3 with native USB. Runs RTK Lite: BLE bridge, NTRIP over Wi-Fi, tilt and LoRa, configured with AT commands. Firmware target: esp32-c3-supermini.',
+    recommendedRole: 'rover',
+    pros: ['Very small and low power', 'Wi-Fi NTRIP client and BLE'],
+    cons: ['BLE only (no Bluetooth Classic)', 'One spare UART after the receiver'],
+  },
+  {
+    id: 'raspberry-pi-pico-w',
+    name: 'Raspberry Pi Pico W (RP2040 + CYW43439 Wi-Fi / Bluetooth)',
+    family: 'rp2040',
+    flashSizeMB: 2,
+    psramMB: 0,
+    hasBluetoothClassic: false,
+    hasBLE: true,
+    hasWiFi: true,
+    hasLoRa: false,
+    hasDisplay: false,
+    hasMicroSD: false,
+    hasBatteryMgmt: false,
+    defaultPins: {
+      gnssTx: 0,
+      gnssRx: 1,
+      gnssReset: 3,
+      gnssPps: 2,
+      i2cSda: 4,
+      i2cScl: 5,
+      spiMosi: 19,
+      spiMiso: 16,
+      spiSclk: 18,
+      ledStatus: 64, // CYW43 WL_GPIO0
+      btnUser: 14,
+    },
+    notes: 'RP2040 with the CYW43439 radio: RTK Lite with BLE or SPP and an NTRIP client over Wi-Fi. Flash by copying the .uf2 onto the RPI-RP2 drive. No VSYS battery reading (GP29 is the radio clock). Firmware target: raspberry-pi-pico-w.',
+    recommendedRole: 'both',
+    pros: ['Wi-Fi + Bluetooth for $6', 'PIO UARTs: GNSS, IMU and a LoRa module at once', 'Drag-and-drop UF2 flashing'],
+    cons: ['No battery ADC on GP29', 'BLE and SPP one at a time'],
+  },
+];
+
+// -------------------------------------------------------------
+// Sync with the firmware board profiles (tools/boards.json)
+// -------------------------------------------------------------
+const CHIP_FAMILY: Record<string, ChipFamily> = {
+  esp32: 'esp32',
+  esp32s3: 'esp32-s3',
+  esp32c3: 'esp32-c3',
+  esp32c6: 'esp32-c6',
+  rp2040: 'rp2040',
+  rp2350: 'rp2350',
+  nrf52840: 'nrf52840',
+};
+
+const firmwareFor = (id: string): FirmwareBoardPins | undefined =>
+  FIRMWARE_BOARDS.find((b) => b.id === id) ?? FIRMWARE_BOARDS.find((b) => b.studioIds.includes(id));
+
+function syncFromFirmware(board: BoardDefinition): BoardDefinition {
+  const fw = firmwareFor(board.id);
+  if (!fw) return board;
+  const p = fw.pins;
+  const has = (k: string) => p[k] !== undefined;
+  const d = { ...board.defaultPins };
+  // Studio pin name <- firmware setting key (the firmware value wins, -1 included)
+  const map: [keyof BoardDefinition['defaultPins'], string][] = [
+    ['gnssTx', 'gnssTx'],
+    ['gnssRx', 'gnssRx'],
+    ['gnssReset', 'gnssReset'],
+    ['gnssPps', 'gnssPps'],
+    ['i2cSda', 'i2cSda'],
+    ['i2cScl', 'i2cScl'],
+    ['spiMosi', 'spiMosi'],
+    ['spiMiso', 'spiMiso'],
+    ['spiSclk', 'spiSck'],
+    ['displayCs', 'dispCs'],
+    ['displayDc', 'dispDc'],
+    ['displayRst', 'dispRst'],
+    ['touchCs', 'touchCs'],
+    ['touchIrq', 'touchIrq'],
+    ['sdCs', 'sdCs'],
+    ['loraCs', 'loraCs'],
+    ['loraDio1', 'loraDio1'],
+    ['loraRst', 'loraRst'],
+    ['ledStatus', 'statusLed'],
+  ];
+  // RTK Everywhere: a core pin the profile does not list is not connected (-1), as in the firmware.
+  // RTK Lite profiles list only some pins (the rest is in LiteBoards.h): other keys keep the Studio value.
+  const core = new Set(['gnssReset', 'gnssPps', 'i2cSda', 'i2cScl', 'sdCs', 'loraCs', 'statusLed']);
+  for (const [studioKey, fwKey] of map) {
+    if (has(fwKey)) d[studioKey] = p[fwKey];
+    else if (fw.tier === 'full' && core.has(fwKey)) d[studioKey] = -1;
+  }
+  // User button: the firmware's first menu button, else its mode / RTK Lite button
+  const btn = [p.btn0, p.button].find((v) => v !== undefined && v >= 0);
+  if (btn !== undefined) d.btnUser = btn;
+  const hw = fw.hw;
+  return {
+    ...board,
+    family: CHIP_FAMILY[fw.chip] ?? board.family,
+    flashSizeMB: fw.flashMB,
+    psramMB: fw.psramMB,
+    hasBluetoothClassic: fw.btClassic,
+    hasLoRa: board.hasLoRa || Number(hw.loraType ?? 0) > 0,
+    hasTouch: board.hasTouch || Number(hw.touchType ?? 0) > 0,
+    batteryAdcPin: has('batteryAdc') ? (p.batteryAdc >= 0 ? p.batteryAdc : undefined) : board.batteryAdcPin,
+    defaultPins: d,
+  };
+}
+
+// A board added to tools/boards.json before it gets a hand-written Studio entry
+function boardFromFirmware(fw: FirmwareBoardPins): BoardDefinition {
+  const family = CHIP_FAMILY[fw.chip] ?? 'esp32';
+  const display = Number(fw.hw.displayType ?? 0);
+  const wifi = fw.chip.startsWith('esp32') || /pico-(2-)?w$/.test(fw.id);
+  return syncFromFirmware({
+    id: fw.id,
+    name: fw.name,
+    family,
+    flashSizeMB: fw.flashMB,
+    psramMB: fw.psramMB,
+    hasBluetoothClassic: fw.btClassic,
+    hasBLE: wifi || fw.chip === 'nrf52840',
+    hasWiFi: wifi,
+    hasLoRa: Number(fw.hw.loraType ?? 0) > 0,
+    hasDisplay: display > 0,
+    displayType: display === 0 ? 'none' : display >= 15 && display <= 17 ? 'eink_spi' : display >= 8 ? 'st7789_spi' : 'ssd1306_i2c',
+    hasTouch: Number(fw.hw.touchType ?? 0) > 0,
+    hasMicroSD: (fw.pins.sdCs ?? -1) >= 0,
+    hasBatteryMgmt: (fw.pins.batteryAdc ?? -1) >= 0,
+    defaultPins: { gnssTx: fw.pins.gnssTx ?? -1, gnssRx: fw.pins.gnssRx ?? -1 },
+    notes: fw.notes,
+    recommendedRole: 'both',
+  });
+}
+
+export const BOARDS: BoardDefinition[] = [
+  ...STUDIO_BOARDS.map(syncFromFirmware),
+  ...FIRMWARE_BOARDS.filter((fw) => !STUDIO_BOARDS.some((b) => b.id === fw.id || fw.studioIds.includes(b.id))).map(
+    boardFromFirmware
+  ),
 ];

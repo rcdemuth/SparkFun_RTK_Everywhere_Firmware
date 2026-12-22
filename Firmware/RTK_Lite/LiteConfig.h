@@ -7,7 +7,7 @@
 =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=*/
 #pragma once
 
-#define LITE_VERSION "1.0"
+#define LITE_VERSION "3.5u" // Same as tools/VERSION (checked by tools/build_lite.sh)
 
 #if defined(ARDUINO_ARCH_ESP32)
 #define LITE_MCU_ESP32 1

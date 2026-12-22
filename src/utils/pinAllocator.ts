@@ -1,4 +1,5 @@
 import { BoardDefinition, ChipFamily, LedItemConfig, SwitchItemConfig, SystemConfiguration } from '../types/config';
+import { fixedFirmwarePins } from '../data/firmware';
 
 /**
  * GPIO Architecture Database & Pin Allocation Engine
@@ -139,9 +140,15 @@ export function getAllUsedPinsDetailed(
   if (board.batteryAdcPin !== undefined && board.batteryAdcPin >= 0) {
     registerPin(board.batteryAdcPin, `${board.name} Battery ADC`, 'board_hardware', 'in', true);
   }
-  if (dPins.btnUser !== undefined && dPins.btnUser >= 0) {
+  // (an onboard button pre-filled into the switch list from the board profile is that switch)
+  if (dPins.btnUser !== undefined && dPins.btnUser >= 0 && !(config.switches || []).some((sw) => sw.gpio1 === dPins.btnUser)) {
     registerPin(dPins.btnUser, `${board.name} User Button`, 'board_hardware', 'in', false);
   }
+  // Firmware board profile (tools/boards.json): display, touch, LoRa, SPI, power, battery, IMU UART...
+  fixedFirmwarePins(board.id, config.firmwareHw).forEach(({ pin, label }) => {
+    if ((map.get(pin) || []).some((u) => u.source === 'board_hardware')) return; // shared bus, already listed
+    registerPin(pin, `${board.name} ${label}`, 'board_hardware', 'inout', true);
+  });
 
   // 2. GNSS & Core Buses
   registerPin(config.pins.gnssTx, 'GNSS UART TX (MCU Out)', 'gnss', 'out', true);
@@ -275,8 +282,11 @@ export function allocateNextFreePin(
 
   // 3. Fallback search across integer range (0 to 39 for ESP32, 0 to 48 for S3, 0 to 29 for RP2040)
   const maxPin = family === 'esp32-s3' ? 48 : family === 'rp2040' ? 29 : family === 'esp32-c3' ? 21 : 33;
+  // GPIO numbers the chip does not have
+  const missing = family === 'esp32' ? [20, 24, 28, 29, 30, 31] : family === 'esp32-s3' ? [22, 23, 24, 25] : [];
   for (let pin = 0; pin <= maxPin; pin++) {
     if (
+      !missing.includes(pin) &&
       !usedPins.has(pin) &&
       !forbidden.includes(pin) &&
       (!forOutput || !inputOnly.includes(pin))
@@ -317,7 +327,8 @@ export function validateFullPinConfiguration(
     // Note: Multiple I2C devices sharing the same SDA/SCL is fine, but UART/SPI/LEDs sharing is not!
     if (usages.length > 1) {
       const isPureI2cShare = usages.every((u) => u.source === 'i2c');
-      if (!isPureI2cShare) {
+      const isBoardShare = usages.every((u) => u.source === 'board_hardware'); // e.g. LCD + SD on one SPI bus
+      if (!isPureI2cShare && !isBoardShare) {
         issues.push({
           type: 'collision',
           severity: 'error',
@@ -420,6 +431,8 @@ export function resolveAllPinConflicts(
   if (board.batteryAdcPin !== undefined && board.batteryAdcPin >= 0) {
     assigned.add(board.batteryAdcPin);
   }
+  // Pins of the firmware board profile that no Studio editor owns (display, touch, LoRa radio, power...)
+  fixedFirmwarePins(board.id, config.firmwareHw).forEach(({ pin }) => assigned.add(pin));
 
   // 2. GNSS UART TX and RX (Primary mission-critical bus)
   let newGnssTx = config.pins.gnssTx;
@@ -437,7 +450,11 @@ export function resolveAllPinConflicts(
   // 3. I2C Bus SDA and SCL (Must be separate from UART!)
   let newSda = config.pins.i2cSda;
   let newScl = config.pins.i2cScl;
-  if (
+  // -1 / -1 on a board whose profile has no I2C bus (e.g. CYD: GPIO25/26 are touch and speaker) stays off
+  const noI2cBus = newSda < 0 && newScl < 0 && (dPins.i2cSda ?? -1) < 0;
+  if (noI2cBus) {
+    // keep -1
+  } else if (
     newSda < 0 ||
     newSda === newGnssTx ||
     newSda === newGnssRx ||
@@ -450,7 +467,9 @@ export function resolveAllPinConflicts(
     assigned.add(newSda);
   }
 
-  if (
+  if (noI2cBus) {
+    // keep -1
+  } else if (
     newScl < 0 ||
     newScl === newGnssTx ||
     newScl === newGnssRx ||
@@ -463,6 +482,9 @@ export function resolveAllPinConflicts(
   } else {
     assigned.add(newScl);
   }
+
+  // GNSS reset stays where it is, but nothing else may be moved onto it
+  if (config.pins.gnssReset >= 0) assigned.add(config.pins.gnssReset);
 
   // 4. GNSS PPS interrupt (Can safely use input-only pins like 35 or 34 on ESP32!)
   let newPps = config.pins.gnssPps;
@@ -480,7 +502,8 @@ export function resolveAllPinConflicts(
 
   // 6. MicroSD & LoRa CS
   let newSdCs = config.pins.sdCs;
-  if (newSdCs >= 0 && (assigned.has(newSdCs) || isInputOnlyPin(family, newSdCs))) {
+  const isBoardSlotCs = board.hasMicroSD && newSdCs === dPins.sdCs; // the onboard slot's own CS
+  if (newSdCs >= 0 && !isBoardSlotCs && (assigned.has(newSdCs) || isInputOnlyPin(family, newSdCs))) {
     newSdCs = allocateNextFreePin(assigned, family, true, dPins.sdCs);
   }
   if (newSdCs >= 0) assigned.add(newSdCs);
@@ -520,6 +543,17 @@ export function resolveAllPinConflicts(
       }
     }
   }
+
+  // Add-on LoRa and microSD pins are user-wired: keep them and move switches / LEDs off them
+  const addonLora = config.addons?.lora;
+  if (addonLora?.enabled) {
+    const lp = addonLora.pins;
+    (addonLora.chip.includes('uart') ? [lp.tx, lp.rx, lp.aux, lp.m0, lp.m1] : [lp.cs, lp.rst, lp.dio1, lp.busy]).forEach(
+      (p) => p >= 0 && assigned.add(p)
+    );
+  }
+  const addonSd = config.addons?.sd;
+  if (addonSd?.enabled) [addonSd.pins.cs, addonSd.pins.cd].forEach((p) => p >= 0 && assigned.add(p));
 
   // 8. Reallocate User Switches (can use input-only pins like 34, 36, 39 on ESP32 or free GPIOs)
   const updatedSwitches: SwitchItemConfig[] = (config.switches || []).map((sw) => {

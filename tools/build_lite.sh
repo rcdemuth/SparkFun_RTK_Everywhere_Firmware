@@ -22,6 +22,10 @@ list_targets() { grep -v '^\s*#' "$TARGETS_FILE" | grep -v '^\s*$' | cut -d'|' -
 if [ "${1:-}" = "--list" ]; then list_targets; exit 0; fi
 if [ $# -eq 0 ]; then echo "usage: $0 <target>|all|--list"; exit 1; fi
 if [ "$1" = "all" ]; then set -- $(list_targets); fi
+# RTK Lite carries the project version (tools/VERSION, e.g. 3.5u) in Firmware/RTK_Lite/LiteConfig.h
+want="$(tr -d '[:space:]' < "$ROOT/tools/VERSION")"
+grep -q "define LITE_VERSION \"$want\"" "$ROOT/Firmware/RTK_Lite/LiteConfig.h" || {
+  echo "Firmware/RTK_Lite/LiteConfig.h LITE_VERSION does not match tools/VERSION ($want)"; exit 1; }
 [ -f "$LITE_CONFIG" ] || "$ROOT/tools/setup-toolchain-lite.sh"
 CLI=(arduino-cli --config-file "$LITE_CONFIG")
 DATA="$("${CLI[@]}" config get directories.data)"
@@ -54,7 +58,7 @@ for target in "$@"; do
     fi
   fi
   grep -E "Sketch uses|Global variables" "$out/compile.log" | tee "$out/size.txt" || true
-  base="RTK_Lite_${name}"
+  base="RTK_Lite_${name}_v${want}"
   case "$fqbn" in
     esp32:*)
       cp "$cache/RTK_Lite.ino.bin" "$out/$base.bin"

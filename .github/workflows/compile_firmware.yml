@@ -47,17 +47,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Cache Arduino core and libraries
+      - name: Resolve build target (RTK Everywhere or RTK Lite)
+        id: target
+        run: |
+          out="$(python3 tools/target_for_board.py '${{ inputs.board_id }}')" || { echo "::error::Unknown board ${{ inputs.board_id }}"; exit 1; }
+          read -r tier target <<< "$out"
+          echo "Tier: $tier, target: $target"
+          echo "tier=$tier" >> $GITHUB_OUTPUT
+          echo "target=$target" >> $GITHUB_OUTPUT
+          if [ "$tier" = "lite" ]; then echo "dir=build/lite/$target" >> $GITHUB_OUTPUT; else echo "dir=build/$target" >> $GITHUB_OUTPUT; fi
+
+      - name: Cache Arduino cores and libraries
         uses: actions/cache@v6
         with:
           path: |
             ~/.arduino15
             ~/Arduino/libraries
+            ~/.arduino-lite
+            ~/Arduino-lite
             ~/.local/bin/arduino-cli
-          key: arduino-esp32-3.0.7-${{ hashFiles('tools/setup-toolchain.sh') }}
+          key: arduino-${{ steps.target.outputs.tier }}-${{ hashFiles('tools/setup-toolchain.sh', 'tools/setup-toolchain-lite.sh') }}
 
       - name: Install toolchain
-        run: tools/setup-toolchain.sh
+        run: |
+          if [ "${{ steps.target.outputs.tier }}" = "lite" ]; then tools/setup-toolchain-lite.sh; else tools/setup-toolchain.sh; fi
 
       - name: Write user_config.h
         env:
@@ -74,33 +87,36 @@ jobs:
           mkdir -p build
           if [ -n "$BOARD_JSON" ]; then printf '%s' "$BOARD_JSON" > build/board_config.json; fi
 
-      - name: Resolve build target
-        id: target
-        run: |
-          line="$(python3 tools/target_for_board.py '${{ inputs.board_id }}')" || { echo "::error::${line:-unsupported board}"; exit 1; }
-          echo "Target: $line"
-
       - name: Build
-        run: tools/build.sh '${{ inputs.board_id }}'
+        run: |
+          if [ "${{ steps.target.outputs.tier }}" = "lite" ]; then
+            # RTK Lite is configured at run time (AT commands, see docs/RTK_LITE.md); user_config.h is kept with the binaries
+            tools/build_lite.sh '${{ steps.target.outputs.target }}'
+          else
+            tools/build.sh '${{ steps.target.outputs.target }}'
+          fi
 
       - name: Collect
         run: |
-          cp Firmware/RTK_Everywhere/user_config.h build/${{ inputs.board_id }}/ 2>/dev/null || true
-          cp build/board_config.json build/${{ inputs.board_id }}/ 2>/dev/null || true
+          cp Firmware/RTK_Everywhere/user_config.h ${{ steps.target.outputs.dir }}/ 2>/dev/null || true
+          cp build/board_config.json ${{ steps.target.outputs.dir }}/ 2>/dev/null || true
 
       - name: Upload binaries
         uses: actions/upload-artifact@v7
         with:
           name: rtk-firmware-${{ inputs.board_id }}
           path: |
-            build/${{ inputs.board_id }}/*.bin
-            build/${{ inputs.board_id }}/FLASHING.txt
-            build/${{ inputs.board_id }}/user_config.h
-            build/${{ inputs.board_id }}/board_config.json
+            ${{ steps.target.outputs.dir }}/*.bin
+            ${{ steps.target.outputs.dir }}/*.uf2
+            ${{ steps.target.outputs.dir }}/*.hex
+            ${{ steps.target.outputs.dir }}/*.zip
+            ${{ steps.target.outputs.dir }}/FLASHING.txt
+            ${{ steps.target.outputs.dir }}/user_config.h
+            ${{ steps.target.outputs.dir }}/board_config.json
           retention-days: 30
 
       - name: Summary
         run: |
-          echo "### Firmware for \`${{ inputs.board_id }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "Flash \`*_merged_flash_at_0x0.bin\` at 0x0 with esptool or https://espressif.github.io/esptool-js/" >> $GITHUB_STEP_SUMMARY
+          echo "### Firmware for \`${{ inputs.board_id }}\` (${{ steps.target.outputs.tier }}: ${{ steps.target.outputs.target }})" >> $GITHUB_STEP_SUMMARY
+          echo "See FLASHING.txt in the artifact: ESP32 boards flash \`*_merged_flash_at_0x0.bin\` at 0x0 (esptool or https://espressif.github.io/esptool-js/); Pico and T-Echo boards take the .uf2." >> $GITHUB_STEP_SUMMARY
           echo "Receiver: ${{ inputs.gnss_model }}, mode: ${{ inputs.operating_mode }}, comms: ${{ inputs.primary_comms }}" >> $GITHUB_STEP_SUMMARY

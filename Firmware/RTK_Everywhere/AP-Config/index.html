@@ -2065,7 +2065,7 @@
         </div>
 
 
-        <!-- --------- DIY Hardware (DIY builder fork) --------- -->
+        <!-- DIY-GENERATED-START (tools/diy_settings.py) -->
         <div id="diyHardwareConfig" style="display:none">
         <div class="d-grid gap-2">
             <button class="btn btn-primary mt-3 toggle-btn" type="button" data-toggle="collapse"
@@ -2079,364 +2079,802 @@
                 Bluetooth: <span id="diyBtClassicText"></span><br>
                 <span id="diyPinProblemsText"></span><br>
                 Tilt: <span id="diyTiltStatusText">-</span><br>
-                <i>Pin, receiver and IMU changes take effect after Save and a reboot. See docs/ARCHITECTURE.md and docs/hardware/PINOUTS.md.</i></p>
-
-                <h5>GNSS receiver</h5>
+                <i>Pin, receiver, IMU, display and radio changes take effect after Save and a reboot. Defaults come from the board profile (docs/ARCHITECTURE.md).</i></p>
+                <h5 class="mt-3">GNSS receiver</h5>
                     <div class="form-group row">
                         <label for="diyGnssType" class="col-sm-4 col-6 col-form-label">Receiver:
-                            <span class="tt" data-bs-placement="right" title="Auto-detect finds LG290P, ZED-F9P/X20P (needs I2C) and UM98x. Pick the receiver for anything else.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="Auto-detect finds LG290P, ZED-F9P/X20P (needs I2C) and UM98x. Pick the receiver for anything else."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-6 col-6">
-                            <select name="diyGnssType" id="diyGnssType" class="form-dropdown mb-2">
-                                <option value="0">Auto-detect (LG290P, ZED-F9P/X20P, UM98x)</option>
-                                <option value="1">Quectel LG290P / LG580P / LG680P</option>
-                                <option value="2">Unicore UM980 / UM981S / UM982 / UM960</option>
-                                <option value="3">u-blox ZED-F9P</option>
-                                <option value="4">u-blox ZED-X20P</option>
-                                <option value="5">Septentrio mosaic-X5</option>
-                                <option value="6">Bynav M10/M20/M21, WitMotion WTRTK-M10/M20</option>
-                                <option value="7">ComNav / SinoGNSS K8xx / K9xx</option>
-                                <option value="8">Allystar TAU1312</option>
-                                <option value="9">SkyTraq PX1122R / PX1172RH</option>
-                                <option value="10">Quectel LC29H (DA/EA/BA)</option>
-                                <option value="11">Other NMEA receiver (no configuration)</option>
-                            </select>
-                        </div>
+                        <div class="col-sm-6 col-6"><select name="diyGnssType" id="diyGnssType" class="form-dropdown mb-2"><option value="0">Auto-detect (LG290P, ZED-F9P/X20P, UM98x)</option><option value="1">Quectel LG290P / LG580P / LG680P</option><option value="2">Unicore UM980 / UM981S / UM982 / UM960</option><option value="3">u-blox ZED-F9P</option><option value="4">u-blox ZED-X20P</option><option value="5">Septentrio mosaic-X5</option><option value="6">Bynav M10/M20/M21/M22, WitMotion WTRTK-M</option><option value="7">ComNav / SinoGNSS K802/K803/K827/K9xx</option><option value="8">Allystar TAU1312 / TAU1308</option><option value="9">SkyTraq PX1122R / PX1172R(H)</option><option value="10">Quectel LC29H (DA/EA/BA)</option><option value="11">Other NMEA receiver (no configuration)</option><option value="12">Quectel LG69T (AM/AP)</option><option value="13">ST Teseo-LIV4F (DGNSS, not RTK)</option><option value="14">ICOE CM260R</option><option value="15">NavSpark NS-HP-GL / NS-HP-5</option></select></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyGnssBaud" class="col-sm-4 col-6 col-form-label">ESP32 to receiver baud (0 = default):
-                            <span class="tt" data-bs-placement="right" title="0 uses the receiver factory default: LG290P 460800, UM98x/Bynav/ComNav/Allystar/SkyTraq 115200, ZED the Data Port baud.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="ESP32 to receiver baud (0 = default)"><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyGnssBaud">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyGnssBaud"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyGnssUart" class="col-sm-4 col-6 col-form-label">Receiver UART wired to the ESP32:
-                            <span class="tt" data-bs-placement="right" title="The receiver's own COM/UART number (1-3) that is connected to the ESP32, used for message setup. Waveshare LG290P header: 2 or 3.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="The receiver's own COM/UART number (1-3) connected to the ESP32. Waveshare LG290P header: 2 or 3."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyGnssUart">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyGnssUart"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyGnssRadioUart" class="col-sm-4 col-6 col-form-label">Receiver UART wired to a radio (0 = none):
-                            <span class="tt" data-bs-placement="right" title="Receiver UART connected to a correction radio, 0 if none.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="Receiver UART wired to a radio (0 = none)"><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyGnssRadioUart">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyGnssRadioUart"></div>
                     </div>
-
-                <h5 class="mt-3">Pins</h5>
                     <div class="form-group row">
                         <label for="diyPinGnssTx" class="col-sm-4 col-6 col-form-label">GNSS TX (ESP32 TX to receiver RX):
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinGnssTx">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinGnssTx"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyPinGnssRx" class="col-sm-4 col-6 col-form-label">GNSS RX (receiver TX to ESP32 RX):
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinGnssRx">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinGnssRx"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyPinGnssReset" class="col-sm-4 col-6 col-form-label">GNSS reset (active low):
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinGnssReset">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinGnssReset"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyPinGnssPps" class="col-sm-4 col-6 col-form-label">GNSS PPS:
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinGnssPps">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinGnssPps"></div>
                     </div>
-                    <div class="form-group row">
-                        <label for="diyPinI2cSda" class="col-sm-4 col-6 col-form-label">I2C SDA (Qwiic):
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinI2cSda">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinI2cScl" class="col-sm-4 col-6 col-form-label">I2C SCL (Qwiic):
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinI2cScl">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinImuTx" class="col-sm-4 col-6 col-form-label">IMU TX (ESP32 TX to IMU RX):
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinImuTx">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinImuRx" class="col-sm-4 col-6 col-form-label">IMU RX (IMU TX to ESP32 RX):
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinImuRx">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinButton" class="col-sm-4 col-6 col-form-label">Button (to GND):
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinButton">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinStatusLed" class="col-sm-4 col-6 col-form-label">Status LED:
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinStatusLed">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinBatteryAdc" class="col-sm-4 col-6 col-form-label">Battery voltage ADC:
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinBatteryAdc">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinChargerStat" class="col-sm-4 col-6 col-form-label">Charger STAT (low = charging):
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinChargerStat">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinSdCs" class="col-sm-4 col-6 col-form-label">microSD CS:
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinSdCs">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinSpiSck" class="col-sm-4 col-6 col-form-label">SPI SCK:
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinSpiSck">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinSpiMosi" class="col-sm-4 col-6 col-form-label">SPI MOSI:
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinSpiMosi">
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyPinSpiMiso" class="col-sm-4 col-6 col-form-label">SPI MISO:
-                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyPinSpiMiso">
-                        </div>
-                    </div>
-                    <div class="form-check mt-3">
-                        <label class="form-check-label" for="diyStatusLedActiveLow">Status LED is active low</label>
-                        <input class="form-check-input" type="checkbox" value="" id="diyStatusLedActiveLow">
-                        <span class="tt" data-bs-placement="right" title="Enable for LEDs wired to 3.3 V through a resistor (CYD RGB LED).">
-                            <span class="icon-info-circle text-primary ms-2"></span>
-                        </span>
-                    </div>
-                    <div class="form-group row">
-                        <label for="diyBatteryDividerRatio" class="col-sm-4 col-6 col-form-label">Battery divider ratio (Vbat / Vadc):
-                            <span class="tt" data-bs-placement="right" title="For a 100k/100k divider use 2.0. Used only when no MAX17048 fuel gauge answers.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="0.01" class="form-control" id="diyBatteryDividerRatio">
-                        </div>
-                    </div>
-
-                <h5 class="mt-3">Display and battery</h5>
-                    <div class="form-group row">
-                        <label for="diyDisplayType" class="col-sm-4 col-6 col-form-label">Display:
-                            <span class="tt" data-bs-placement="right" title="I2C OLEDs supported by the SparkFun Qwiic OLED library. TFTs (CYD) are not driven yet.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
-                        </label>
-                        <div class="col-sm-6 col-6">
-                            <select name="diyDisplayType" id="diyDisplayType" class="form-dropdown mb-2">
-                                <option value="0">None</option>
-                                <option value="1">OLED 128x64 I2C (SSD1306/SH1106)</option>
-                                <option value="2">OLED 64x48 I2C</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-check mt-3">
-                        <label class="form-check-label" for="diyFuelGauge">Look for a MAX17048 fuel gauge on I2C</label>
-                        <input class="form-check-input" type="checkbox" value="" id="diyFuelGauge">
-                        <span class="tt" data-bs-placement="right" title="SparkFun / Adafruit MAX17048 at address 0x36.">
-                            <span class="icon-info-circle text-primary ms-2"></span>
-                        </span>
-                    </div>
-
-                <h5 class="mt-3">IMU and tilt compensation</h5>
+                <h5 class="mt-3">IMU and tilt</h5>
                     <div class="form-group row">
                         <label for="diyImuType" class="col-sm-4 col-6 col-form-label">IMU:
-                            <span class="tt" data-bs-placement="right" title="Tilt compensation also needs Enable Tilt Compensation and the pole length under Instrument Configuration.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="Tilt also needs Enable Tilt Compensation and the pole length under Instrument Configuration."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-6 col-6">
-                            <select name="diyImuType" id="diyImuType" class="form-dropdown mb-2">
-                                <option value="0">None</option>
-                                <option value="1">FMI IM19 (UART)</option>
-                                <option value="2">Receiver internal tilt (UM981S)</option>
-                                <option value="3">Hipnuc CH040 / HI12 / CH010 (UART)</option>
-                                <option value="4">WitMotion HWT901B / WT901C (UART)</option>
-                                <option value="5">BNO085 / BNO086 UART-RVC (bubble level grade)</option>
-                                <option value="6">Yesense YIS130 / YIS100 (UART, experimental)</option>
-                                <option value="7">ST ISM330DHCX / ASM330LHHX / LSM6DSOX (I2C)</option>
-                                <option value="8">ST LSM6DSV16X (I2C)</option>
-                                <option value="9">TDK ICM-42688-P (I2C)</option>
-                            </select>
-                        </div>
+                        <div class="col-sm-6 col-6"><select name="diyImuType" id="diyImuType" class="form-dropdown mb-2"><option value="0">None</option><option value="1">FMI IM19 (UART)</option><option value="2">Receiver internal tilt (UM981S)</option><option value="3">Hipnuc CH040 / HI12 / CH010 (UART)</option><option value="4">WitMotion HWT901B / WT901C (UART)</option><option value="5">BNO085 / BNO086 UART-RVC (bubble level grade)</option><option value="6">Yesense YIS130 / YIS100 (UART, experimental)</option><option value="7">ST ISM330DHCX / ASM330LHHX / LSM6DSOX (I2C)</option><option value="8">ST LSM6DSV16X (I2C)</option><option value="9">TDK ICM-42688-P (I2C)</option><option value="10">TDK ICM-20948 (I2C)</option><option value="11">BNO085 / BNO086 (I2C, SH-2)</option><option value="12">MPU-6050 / MPU-6500 / MPU-9250 (I2C)</option></select></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyImuBaud" class="col-sm-4 col-6 col-form-label">IMU baud (0 = default):
-                            <span class="tt" data-bs-placement="right" title="0: Hipnuc / BNO08x RVC / Yesense 115200. WitMotion: the firmware raises a factory 9600 unit to 115200 / 100 Hz once.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="IMU baud (0 = default)"><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="1" class="form-control" id="diyImuBaud">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyImuBaud"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinImuTx" class="col-sm-4 col-6 col-form-label">IMU TX (ESP32 TX to IMU RX):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinImuTx"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinImuRx" class="col-sm-4 col-6 col-form-label">IMU RX (IMU TX to ESP32 RX):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinImuRx"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyImuMountRoll" class="col-sm-4 col-6 col-form-label">IMU mount roll (deg):
-                            <span class="tt" data-bs-placement="right" title="0 when the IMU board lies flat, component side up, X arrow toward the front mark.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="0/0/0 = IMU board flat, component side up, X arrow toward the front mark."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="0.1" class="form-control" id="diyImuMountRoll">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyImuMountRoll"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyImuMountPitch" class="col-sm-4 col-6 col-form-label">IMU mount pitch (deg):
-                            <span class="tt" data-bs-placement="right" title="See mount roll.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="0/0/0 = IMU board flat, component side up, X arrow toward the front mark."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="0.1" class="form-control" id="diyImuMountPitch">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyImuMountPitch"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyImuMountYaw" class="col-sm-4 col-6 col-form-label">IMU mount yaw (deg):
-                            <span class="tt" data-bs-placement="right" title="Rotation of the IMU X arrow from the front mark. Dual-antenna heading assumes the baseline along the front mark.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="0/0/0 = IMU board flat, component side up, X arrow toward the front mark."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="0.1" class="form-control" id="diyImuMountYaw">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyImuMountYaw"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyHeadingSource" class="col-sm-4 col-6 col-form-label">Heading source:
-                            <span class="tt" data-bs-placement="right" title="Auto uses a dual-antenna heading when the receiver reports one, and otherwise rocking the pole with the tip planted.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="Heading source"><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-6 col-6">
-                            <select name="diyHeadingSource" id="diyHeadingSource" class="form-dropdown mb-2">
-                                <option value="0">Auto</option>
-                                <option value="1">GNSS motion (rock the pole or walk)</option>
-                                <option value="2">Dual-antenna receiver only</option>
-                            </select>
-                        </div>
+                        <div class="col-sm-6 col-6"><select name="diyHeadingSource" id="diyHeadingSource" class="form-dropdown mb-2"><option value="0">Auto</option><option value="1">GNSS motion (rock the pole or walk)</option><option value="2">Dual-antenna receiver only</option></select></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyTiltMaxDeg" class="col-sm-4 col-6 col-form-label">Maximum tilt (deg):
-                            <span class="tt" data-bs-placement="right" title="Positions are not corrected above this tilt. 30 deg is typical.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="Maximum tilt (deg)"><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="0.1" class="form-control" id="diyTiltMaxDeg">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyTiltMaxDeg"></div>
                     </div>
                     <div class="form-group row">
                         <label for="diyMotionHeadingMinSpeed" class="col-sm-4 col-6 col-form-label">Walking heading minimum speed (m/s):
-                            <span class="tt" data-bs-placement="right" title="Course over ground seeds the heading only above this speed.">
-                                <span class="icon-info-circle text-primary ms-2"></span>
-                            </span>
+                            <span class="tt" data-bs-placement="right" title="Walking heading minimum speed (m/s)"><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
-                        <div class="col-sm-4 col-6">
-                            <input type="number" step="0.1" class="form-control" id="diyMotionHeadingMinSpeed">
-                        </div>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyMotionHeadingMinSpeed"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyAccelBiasX" class="col-sm-4 col-6 col-form-label">Accelerometer bias X (m/s2):
+                            <span class="tt" data-bs-placement="right" title="Set by the 6-position calibration (serial System menu w, item 13)."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyAccelBiasX"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyAccelBiasY" class="col-sm-4 col-6 col-form-label">Accelerometer bias Y (m/s2):
+                            <span class="tt" data-bs-placement="right" title="Set by the 6-position calibration (serial System menu w, item 13)."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyAccelBiasY"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyAccelBiasZ" class="col-sm-4 col-6 col-form-label">Accelerometer bias Z (m/s2):
+                            <span class="tt" data-bs-placement="right" title="Set by the 6-position calibration (serial System menu w, item 13)."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyAccelBiasZ"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyAccelScaleX" class="col-sm-4 col-6 col-form-label">Accelerometer scale X:
+                            <span class="tt" data-bs-placement="right" title="Accelerometer scale X"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyAccelScaleX"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyAccelScaleY" class="col-sm-4 col-6 col-form-label">Accelerometer scale Y:
+                            <span class="tt" data-bs-placement="right" title="Accelerometer scale Y"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyAccelScaleY"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyAccelScaleZ" class="col-sm-4 col-6 col-form-label">Accelerometer scale Z:
+                            <span class="tt" data-bs-placement="right" title="Accelerometer scale Z"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyAccelScaleZ"></div>
+                    </div>
+                <h5 class="mt-3">Display and touch</h5>
+                    <div class="form-group row">
+                        <label for="diyDisplayType" class="col-sm-4 col-6 col-form-label">Display:
+                            <span class="tt" data-bs-placement="right" title="Display"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyDisplayType" id="diyDisplayType" class="form-dropdown mb-2"><option value="0">None</option><option value="1">OLED 128x64 (SparkFun screens)</option><option value="2">OLED 64x48 (SparkFun screens)</option><option value="3">SSD1306 128x64 I2C OLED</option><option value="4">SH1106 128x64 I2C OLED (1.3 in)</option><option value="5">SSD1306 72x40 I2C OLED (0.42 in)</option><option value="6">SSD1306 128x32 I2C OLED</option><option value="7">SSD1315 128x64 OLED (keypad / encoder boards)</option><option value="8">ILI9341 240x320 SPI TFT</option><option value="9">ILI9342C 320x240 SPI TFT (M5Stack)</option><option value="10">ST7789 240x320 SPI TFT</option><option value="11">ST7789 135x240 SPI TFT (T-Display)</option><option value="12">ST7789 172x320 SPI TFT (Waveshare 1.47)</option><option value="13">ST7789 170x320 parallel TFT (T-Display-S3)</option><option value="14">ST7735S 128x160 SPI TFT</option><option value="15">E-paper 2.13 in SSD1680</option><option value="16">E-paper 1.54 in SSD1681</option><option value="17">E-paper 2.9 in SSD1680</option><option value="18">LCD 1602 I2C (PCF8574)</option><option value="19">LCD 1602 parallel 4-bit</option><option value="20">E-paper 2.13 in Heltec V1.1+</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyDisplayRotation" class="col-sm-4 col-6 col-form-label">Rotation (0-3):
+                            <span class="tt" data-bs-placement="right" title="Rotation (0-3)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyDisplayRotation"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyDisplayI2cAddr" class="col-sm-4 col-6 col-form-label">I2C address (decimal, 0 = default):
+                            <span class="tt" data-bs-placement="right" title="OLED 60 (0x3C) or 61 (0x3D); LCD backpack 39 (0x27) or 63 (0x3F). 0 = default / auto."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyDisplayI2cAddr"></div>
+                    </div>
+                    <div class="form-check mt-2">
+                        <label class="form-check-label" for="diyDisplayInvert">Invert colours (IPS TFT)</label>
+                        <input class="form-check-input" type="checkbox" value="" id="diyDisplayInvert">
+                        <span class="tt" data-bs-placement="right" title="Invert colours (IPS TFT)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyDisplayI2cBus" class="col-sm-4 col-6 col-form-label">I2C display bus:
+                            <span class="tt" data-bs-placement="right" title="I2C display bus"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyDisplayI2cBus" id="diyDisplayI2cBus" class="form-dropdown mb-2"><option value="0">Main I2C bus</option><option value="1">Second I2C bus</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispCs" class="col-sm-4 col-6 col-form-label">Display CS (LCD 1602 parallel: EN):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispCs"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispDc" class="col-sm-4 col-6 col-form-label">Display DC (LCD 1602 parallel: RS):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispDc"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispRst" class="col-sm-4 col-6 col-form-label">Display reset:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispRst"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispBusy" class="col-sm-4 col-6 col-form-label">E-paper BUSY:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispBusy"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispBl" class="col-sm-4 col-6 col-form-label">Backlight:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispBl"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispSck" class="col-sm-4 col-6 col-form-label">Display SPI SCK:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispSck"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispMosi" class="col-sm-4 col-6 col-form-label">Display SPI MOSI:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispMosi"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispMiso" class="col-sm-4 col-6 col-form-label">Display SPI MISO:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispMiso"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispWr" class="col-sm-4 col-6 col-form-label">Parallel TFT WR:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispWr"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinDispRd" class="col-sm-4 col-6 col-form-label">Parallel TFT RD:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinDispRd"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLcdD4" class="col-sm-4 col-6 col-form-label">LCD 1602 parallel D4:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLcdD4"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLcdD5" class="col-sm-4 col-6 col-form-label">LCD 1602 parallel D5:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLcdD5"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLcdD6" class="col-sm-4 col-6 col-form-label">LCD 1602 parallel D6:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLcdD6"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLcdD7" class="col-sm-4 col-6 col-form-label">LCD 1602 parallel D7:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLcdD7"></div>
+                    </div>
+                    <div class="form-check mt-2">
+                        <label class="form-check-label" for="diyDispBlActiveLow">Backlight is active low</label>
+                        <input class="form-check-input" type="checkbox" value="" id="diyDispBlActiveLow">
+                        <span class="tt" data-bs-placement="right" title="Backlight is active low"><span class="icon-info-circle text-primary ms-2"></span></span>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyTouchType" class="col-sm-4 col-6 col-form-label">Touch:
+                            <span class="tt" data-bs-placement="right" title="Touch"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyTouchType" id="diyTouchType" class="form-dropdown mb-2"><option value="0">None</option><option value="1">XPT2046 resistive (SPI)</option><option value="2">FT6336 / FT5x06 capacitive (I2C 0x38)</option><option value="3">CST816 capacitive (I2C 0x15)</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyTouchI2cBus" class="col-sm-4 col-6 col-form-label">Touch I2C bus:
+                            <span class="tt" data-bs-placement="right" title="Touch I2C bus"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyTouchI2cBus" id="diyTouchI2cBus" class="form-dropdown mb-2"><option value="0">Main I2C bus</option><option value="1">Second I2C bus</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinTouchCs" class="col-sm-4 col-6 col-form-label">Touch CS (XPT2046):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinTouchCs"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinTouchIrq" class="col-sm-4 col-6 col-form-label">Touch IRQ:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinTouchIrq"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinTouchRst" class="col-sm-4 col-6 col-form-label">Touch reset:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinTouchRst"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinTouchSck" class="col-sm-4 col-6 col-form-label">Touch SPI SCK (XPT2046, bit-banged):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinTouchSck"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinTouchMosi" class="col-sm-4 col-6 col-form-label">Touch SPI MOSI:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinTouchMosi"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinTouchMiso" class="col-sm-4 col-6 col-form-label">Touch SPI MISO:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinTouchMiso"></div>
+                    </div>
+                <h5 class="mt-3">Buttons and LEDs</h5>
+                    <div class="form-group row">
+                        <label for="diyPinButton" class="col-sm-4 col-6 col-form-label">Mode button (upstream behaviour):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinButton"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinBtn0" class="col-sm-4 col-6 col-form-label">Button 1:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinBtn0"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyBtnFunc0" class="col-sm-4 col-6 col-form-label">Button 1 function:
+                            <span class="tt" data-bs-placement="right" title="Button 1 function"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyBtnFunc0" id="diyBtnFunc0" class="form-dropdown mb-2"><option value="0">None</option><option value="1">Power / sleep</option><option value="2">Menu next</option><option value="3">Menu previous</option><option value="4">Menu select</option><option value="5">Menu back</option><option value="6">Rover / Base switch</option><option value="7">Bluetooth mode switch</option><option value="8">Bluetooth pairing</option><option value="9">Firmware update (Web Config)</option><option value="10">Mark waypoint</option><option value="11">Restart tilt alignment</option><option value="12">Wi-Fi AP on/off</option><option value="13">Display backlight</option><option value="14">Restart base survey-in</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinBtn1" class="col-sm-4 col-6 col-form-label">Button 2:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinBtn1"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyBtnFunc1" class="col-sm-4 col-6 col-form-label">Button 2 function:
+                            <span class="tt" data-bs-placement="right" title="Button 2 function"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyBtnFunc1" id="diyBtnFunc1" class="form-dropdown mb-2"><option value="0">None</option><option value="1">Power / sleep</option><option value="2">Menu next</option><option value="3">Menu previous</option><option value="4">Menu select</option><option value="5">Menu back</option><option value="6">Rover / Base switch</option><option value="7">Bluetooth mode switch</option><option value="8">Bluetooth pairing</option><option value="9">Firmware update (Web Config)</option><option value="10">Mark waypoint</option><option value="11">Restart tilt alignment</option><option value="12">Wi-Fi AP on/off</option><option value="13">Display backlight</option><option value="14">Restart base survey-in</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinBtn2" class="col-sm-4 col-6 col-form-label">Button 3:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinBtn2"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyBtnFunc2" class="col-sm-4 col-6 col-form-label">Button 3 function:
+                            <span class="tt" data-bs-placement="right" title="Button 3 function"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyBtnFunc2" id="diyBtnFunc2" class="form-dropdown mb-2"><option value="0">None</option><option value="1">Power / sleep</option><option value="2">Menu next</option><option value="3">Menu previous</option><option value="4">Menu select</option><option value="5">Menu back</option><option value="6">Rover / Base switch</option><option value="7">Bluetooth mode switch</option><option value="8">Bluetooth pairing</option><option value="9">Firmware update (Web Config)</option><option value="10">Mark waypoint</option><option value="11">Restart tilt alignment</option><option value="12">Wi-Fi AP on/off</option><option value="13">Display backlight</option><option value="14">Restart base survey-in</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinBtn3" class="col-sm-4 col-6 col-form-label">Button 4:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinBtn3"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyBtnFunc3" class="col-sm-4 col-6 col-form-label">Button 4 function:
+                            <span class="tt" data-bs-placement="right" title="Button 4 function"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyBtnFunc3" id="diyBtnFunc3" class="form-dropdown mb-2"><option value="0">None</option><option value="1">Power / sleep</option><option value="2">Menu next</option><option value="3">Menu previous</option><option value="4">Menu select</option><option value="5">Menu back</option><option value="6">Rover / Base switch</option><option value="7">Bluetooth mode switch</option><option value="8">Bluetooth pairing</option><option value="9">Firmware update (Web Config)</option><option value="10">Mark waypoint</option><option value="11">Restart tilt alignment</option><option value="12">Wi-Fi AP on/off</option><option value="13">Display backlight</option><option value="14">Restart base survey-in</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinEncA" class="col-sm-4 col-6 col-form-label">Rotary encoder A (EC11):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinEncA"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinEncB" class="col-sm-4 col-6 col-form-label">Rotary encoder B:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinEncB"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinEncBtn" class="col-sm-4 col-6 col-form-label">Rotary encoder push:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinEncBtn"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinKeyR0" class="col-sm-4 col-6 col-form-label">Keypad row 1:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinKeyR0"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinKeyR1" class="col-sm-4 col-6 col-form-label">Keypad row 2:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinKeyR1"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinKeyR2" class="col-sm-4 col-6 col-form-label">Keypad row 3:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinKeyR2"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinKeyR3" class="col-sm-4 col-6 col-form-label">Keypad row 4:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinKeyR3"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinKeyC0" class="col-sm-4 col-6 col-form-label">Keypad column 1:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinKeyC0"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinKeyC1" class="col-sm-4 col-6 col-form-label">Keypad column 2:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinKeyC1"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinKeyC2" class="col-sm-4 col-6 col-form-label">Keypad column 3:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinKeyC2"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinKeyC3" class="col-sm-4 col-6 col-form-label">Keypad column 4:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinKeyC3"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinStatusLed" class="col-sm-4 col-6 col-form-label">Status LED (Bluetooth blink):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinStatusLed"></div>
+                    </div>
+                    <div class="form-check mt-2">
+                        <label class="form-check-label" for="diyStatusLedActiveLow">Status LED is active low</label>
+                        <input class="form-check-input" type="checkbox" value="" id="diyStatusLedActiveLow">
+                        <span class="tt" data-bs-placement="right" title="Status LED is active low"><span class="icon-info-circle text-primary ms-2"></span></span>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLed0" class="col-sm-4 col-6 col-form-label">LED 1:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLed0"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLedFunc0" class="col-sm-4 col-6 col-form-label">LED 1 function:
+                            <span class="tt" data-bs-placement="right" title="LED 1 function"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyLedFunc0" id="diyLedFunc0" class="form-dropdown mb-2"><option value="0">None</option><option value="1">Power / battery</option><option value="2">Bluetooth</option><option value="3">RTK fix</option><option value="4">Corrections (NTRIP / radio)</option><option value="5">Rover / Base mode</option><option value="6">Base broadcasting</option><option value="7">SD logging</option><option value="8">Wi-Fi</option><option value="9">Heartbeat</option><option value="10">Tilt</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLed1" class="col-sm-4 col-6 col-form-label">LED 2:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLed1"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLedFunc1" class="col-sm-4 col-6 col-form-label">LED 2 function:
+                            <span class="tt" data-bs-placement="right" title="LED 2 function"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyLedFunc1" id="diyLedFunc1" class="form-dropdown mb-2"><option value="0">None</option><option value="1">Power / battery</option><option value="2">Bluetooth</option><option value="3">RTK fix</option><option value="4">Corrections (NTRIP / radio)</option><option value="5">Rover / Base mode</option><option value="6">Base broadcasting</option><option value="7">SD logging</option><option value="8">Wi-Fi</option><option value="9">Heartbeat</option><option value="10">Tilt</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLed2" class="col-sm-4 col-6 col-form-label">LED 3:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLed2"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLedFunc2" class="col-sm-4 col-6 col-form-label">LED 3 function:
+                            <span class="tt" data-bs-placement="right" title="LED 3 function"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyLedFunc2" id="diyLedFunc2" class="form-dropdown mb-2"><option value="0">None</option><option value="1">Power / battery</option><option value="2">Bluetooth</option><option value="3">RTK fix</option><option value="4">Corrections (NTRIP / radio)</option><option value="5">Rover / Base mode</option><option value="6">Base broadcasting</option><option value="7">SD logging</option><option value="8">Wi-Fi</option><option value="9">Heartbeat</option><option value="10">Tilt</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLed3" class="col-sm-4 col-6 col-form-label">LED 4:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLed3"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLedFunc3" class="col-sm-4 col-6 col-form-label">LED 4 function:
+                            <span class="tt" data-bs-placement="right" title="LED 4 function"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyLedFunc3" id="diyLedFunc3" class="form-dropdown mb-2"><option value="0">None</option><option value="1">Power / battery</option><option value="2">Bluetooth</option><option value="3">RTK fix</option><option value="4">Corrections (NTRIP / radio)</option><option value="5">Rover / Base mode</option><option value="6">Base broadcasting</option><option value="7">SD logging</option><option value="8">Wi-Fi</option><option value="9">Heartbeat</option><option value="10">Tilt</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLedActiveLowMask" class="col-sm-4 col-6 col-form-label">Active-low LEDs (bit mask, LED1 = 1):
+                            <span class="tt" data-bs-placement="right" title="Active-low LEDs (bit mask, LED1 = 1)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLedActiveLowMask"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyStripType" class="col-sm-4 col-6 col-form-label">Addressable LED strip:
+                            <span class="tt" data-bs-placement="right" title="Addressable LED strip"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyStripType" id="diyStripType" class="form-dropdown mb-2"><option value="0">None</option><option value="1">WS2812B</option><option value="2">SK6812</option><option value="3">APA102</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinStripData" class="col-sm-4 col-6 col-form-label">Strip data:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinStripData"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinStripClk" class="col-sm-4 col-6 col-form-label">Strip clock (APA102):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinStripClk"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyStripCount" class="col-sm-4 col-6 col-form-label">Strip LED count:
+                            <span class="tt" data-bs-placement="right" title="Pixel 1 = RTK fix, 2 = Bluetooth, 3 = corrections, 4 = battery, 5 = tilt, 6 = base."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyStripCount"></div>
+                    </div>
+                <h5 class="mt-3">LoRa corrections link</h5>
+                    <div class="form-group row">
+                        <label for="diyLoraType" class="col-sm-4 col-6 col-form-label">LoRa radio:
+                            <span class="tt" data-bs-placement="right" title="Base: sends the receiver's RTCM. Rover: receives it and feeds the receiver (corrections source 'LoRa')."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyLoraType" id="diyLoraType" class="form-dropdown mb-2"><option value="0">None</option><option value="1">SX1262 (SPI)</option><option value="2">SX1276 / SX1278 (SPI)</option><option value="3">EBYTE E22 (UART)</option><option value="4">EBYTE E32 (UART)</option><option value="5">REYAX RYLR998 / RYLR896 (UART)</option></select></div>
+                    </div>
+                    <div class="form-check mt-2">
+                        <label class="form-check-label" for="diyLoraEnable">Use the LoRa link</label>
+                        <input class="form-check-input" type="checkbox" value="" id="diyLoraEnable">
+                        <span class="tt" data-bs-placement="right" title="Use the LoRa link"><span class="icon-info-circle text-primary ms-2"></span></span>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraCs" class="col-sm-4 col-6 col-form-label">LoRa CS / NSS:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraCs"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraRst" class="col-sm-4 col-6 col-form-label">LoRa reset:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraRst"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraDio1" class="col-sm-4 col-6 col-form-label">LoRa DIO1 / IRQ (SX1276: DIO0):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraDio1"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraBusy" class="col-sm-4 col-6 col-form-label">LoRa BUSY (SX1262; SX1276: DIO1):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraBusy"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraSck" class="col-sm-4 col-6 col-form-label">LoRa SPI SCK:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraSck"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraMosi" class="col-sm-4 col-6 col-form-label">LoRa SPI MOSI:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraMosi"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraMiso" class="col-sm-4 col-6 col-form-label">LoRa SPI MISO:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraMiso"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraTx" class="col-sm-4 col-6 col-form-label">LoRa module TX (ESP32 TX to module RX):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraTx"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraRx" class="col-sm-4 col-6 col-form-label">LoRa module RX (module TX to ESP32 RX):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraRx"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraM0" class="col-sm-4 col-6 col-form-label">EBYTE M0:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraM0"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinLoraM1" class="col-sm-4 col-6 col-form-label">EBYTE M1:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinLoraM1"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraFreqMhz" class="col-sm-4 col-6 col-form-label">Frequency (MHz):
+                            <span class="tt" data-bs-placement="right" title="US 902-928 MHz, EU 863-870 MHz. See docs/hardware/LORA_RADIOS.md for legal limits."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyLoraFreqMhz"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraPowerDbm" class="col-sm-4 col-6 col-form-label">TX power (dBm):
+                            <span class="tt" data-bs-placement="right" title="Check your region's limits (US Part 15: docs/hardware/LORA_RADIOS.md)."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraPowerDbm"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraSf" class="col-sm-4 col-6 col-form-label">Spreading factor:
+                            <span class="tt" data-bs-placement="right" title="SF7 at 250 kHz carries 1 Hz dual-band MSM4 (docs/hardware/LORA_RADIOS.md)."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraSf"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraBwKhz" class="col-sm-4 col-6 col-form-label">Bandwidth (kHz):
+                            <span class="tt" data-bs-placement="right" title="Bandwidth (kHz)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraBwKhz"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraCr" class="col-sm-4 col-6 col-form-label">Coding rate (5-8 = 4/5-4/8):
+                            <span class="tt" data-bs-placement="right" title="Coding rate (5-8 = 4/5-4/8)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraCr"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraSyncWord" class="col-sm-4 col-6 col-form-label">Sync word (decimal, 18 = 0x12 private):
+                            <span class="tt" data-bs-placement="right" title="Sync word (decimal, 18 = 0x12 private)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraSyncWord"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraDutyPct" class="col-sm-4 col-6 col-form-label">Transmit duty-cycle limit (%, 0 = none):
+                            <span class="tt" data-bs-placement="right" title="EU 869.4-869.65 MHz: 10. The base drops packets above the limit."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraDutyPct"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraChannel" class="col-sm-4 col-6 col-form-label">EBYTE channel (E22-900: 850.125 MHz + channel):
+                            <span class="tt" data-bs-placement="right" title="EBYTE channel (E22-900: 850.125 MHz + channel)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraChannel"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraAirRate" class="col-sm-4 col-6 col-form-label">EBYTE air rate code (E22: 7 = 62.5 kbps):
+                            <span class="tt" data-bs-placement="right" title="EBYTE air rate code (E22: 7 = 62.5 kbps)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraAirRate"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraAddress" class="col-sm-4 col-6 col-form-label">EBYTE / REYAX address:
+                            <span class="tt" data-bs-placement="right" title="EBYTE / REYAX address"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraAddress"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraNetworkId" class="col-sm-4 col-6 col-form-label">REYAX network ID:
+                            <span class="tt" data-bs-placement="right" title="REYAX network ID"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraNetworkId"></div>
+                    </div>
+                    <div class="form-check mt-2">
+                        <label class="form-check-label" for="diyLoraConfigure">Write the module parameters at start-up</label>
+                        <input class="form-check-input" type="checkbox" value="" id="diyLoraConfigure">
+                        <span class="tt" data-bs-placement="right" title="Write the module parameters at start-up"><span class="icon-info-circle text-primary ms-2"></span></span>
+                    </div>
+                    <div class="form-check mt-2">
+                        <label class="form-check-label" for="diyLoraUartOnGnss">UART radio is wired to the receiver's radio UART</label>
+                        <input class="form-check-input" type="checkbox" value="" id="diyLoraUartOnGnss">
+                        <span class="tt" data-bs-placement="right" title="EBYTE only. The receiver's radio UART (GNSS receiver section) carries the RTCM; the ESP32 only sets M0/M1."><span class="icon-info-circle text-primary ms-2"></span></span>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraTcxoV" class="col-sm-4 col-6 col-form-label">TCXO voltage (0 = crystal):
+                            <span class="tt" data-bs-placement="right" title="TCXO voltage (0 = crystal)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyLoraTcxoV"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyLoraUartBaud" class="col-sm-4 col-6 col-form-label">UART radio baud:
+                            <span class="tt" data-bs-placement="right" title="UART radio baud"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyLoraUartBaud"></div>
+                    </div>
+                <h5 class="mt-3">Power and battery</h5>
+                    <div class="form-check mt-2">
+                        <label class="form-check-label" for="diyFuelGauge">Look for a MAX17048 fuel gauge on I2C</label>
+                        <input class="form-check-input" type="checkbox" value="" id="diyFuelGauge">
+                        <span class="tt" data-bs-placement="right" title="Look for a MAX17048 fuel gauge on I2C"><span class="icon-info-circle text-primary ms-2"></span></span>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPowerType" class="col-sm-4 col-6 col-form-label">Board power controller:
+                            <span class="tt" data-bs-placement="right" title="Rails, PMIC and IO expander the board needs before its display, LoRa, GNSS or SD work."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-6 col-6"><select name="diyPowerType" id="diyPowerType" class="form-dropdown mb-2"><option value="0">None</option><option value="1">Heltec Vext (enable pin, low = on)</option><option value="2">Enable pin high (LilyGO PIN_POWER_ON)</option><option value="3">M5Stack CoreS3 (AXP2101 + AW9523B)</option><option value="4">M5Stack Core2 (AXP192 / AXP2101)</option><option value="5">LilyGO T-Beam Supreme (AXP2101)</option></select></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinPowerEnable" class="col-sm-4 col-6 col-form-label">Power enable pin (Vext / PIN_POWER_ON / I2C_POWER):
+                            <span class="tt" data-bs-placement="right" title="Driven to its on level at boot: low for Heltec Vext, high otherwise."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinPowerEnable"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinPowerEnable2" class="col-sm-4 col-6 col-form-label">Second power enable pin (same level):
+                            <span class="tt" data-bs-placement="right" title="For example the Feather S3 NeoPixel power (GPIO21) or the T-Beam Supreme L76K wake-up (GPIO7)."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinPowerEnable2"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinBatteryAdc" class="col-sm-4 col-6 col-form-label">Battery voltage ADC:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinBatteryAdc"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinBatteryEnable" class="col-sm-4 col-6 col-form-label">Battery divider enable pin:
+                            <span class="tt" data-bs-placement="right" title="Heltec ADC_Ctrl, T-Display ADC_EN. -1 = none."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinBatteryEnable"></div>
+                    </div>
+                    <div class="form-check mt-2">
+                        <label class="form-check-label" for="diyBatteryEnableActiveHigh">Battery divider enable is active high</label>
+                        <input class="form-check-input" type="checkbox" value="" id="diyBatteryEnableActiveHigh">
+                        <span class="tt" data-bs-placement="right" title="Heltec V3.0/V3.1 and Wireless Paper: low enables. Heltec V3.2 and T-Display: high enables."><span class="icon-info-circle text-primary ms-2"></span></span>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyBatteryDividerRatio" class="col-sm-4 col-6 col-form-label">Battery divider ratio (Vbat / Vadc):
+                            <span class="tt" data-bs-placement="right" title="100k/100k = 2.0. Used only when no MAX17048 answers."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="0.0001" class="form-control" id="diyBatteryDividerRatio"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinChargerStat" class="col-sm-4 col-6 col-form-label">Charger STAT (low = charging):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinChargerStat"></div>
+                    </div>
+                <h5 class="mt-3">Buses and microSD</h5>
+                    <div class="form-group row">
+                        <label for="diyPinI2cSda" class="col-sm-4 col-6 col-form-label">I2C SDA (Qwiic / Grove / StemmaQT):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinI2cSda"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinI2cScl" class="col-sm-4 col-6 col-form-label">I2C SCL:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinI2cScl"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinI2c2Sda" class="col-sm-4 col-6 col-form-label">Second I2C SDA (onboard display / touch / power chip):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinI2c2Sda"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinI2c2Scl" class="col-sm-4 col-6 col-form-label">Second I2C SCL:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinI2c2Scl"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinSdCs" class="col-sm-4 col-6 col-form-label">microSD CS:
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinSdCs"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinSpiSck" class="col-sm-4 col-6 col-form-label">SPI SCK (microSD):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinSpiSck"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinSpiMosi" class="col-sm-4 col-6 col-form-label">SPI MOSI (microSD):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinSpiMosi"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyPinSpiMiso" class="col-sm-4 col-6 col-form-label">SPI MISO (microSD):
+                            <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinSpiMiso"></div>
                     </div>
             </div>
         </div>
         </div>
+        <!-- DIY-GENERATED-END -->
 
         <!-- --------- Instrument Config --------- -->
         <div class="d-grid gap-2">

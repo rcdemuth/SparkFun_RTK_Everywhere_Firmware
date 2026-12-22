@@ -4,8 +4,10 @@ import { BoardDefinition, GnssChipDefinition, SystemConfiguration } from '../typ
 import {
   generateBoardConfigJson,
   generateCppHeader,
+  generateFirmwareUserConfig,
   generatePlatformIoIni,
 } from '../utils/codeGenerator';
+import { FIRMWARE_TIER_LABEL, buildCommandFor, getFirmwareBoard } from '../data/firmware';
 
 interface Props {
   selectedBoard: BoardDefinition;
@@ -20,11 +22,14 @@ export const CodeOutputModal: React.FC<Props> = ({
   config,
   onOpenCloudCompiler,
 }) => {
-  const [activeTab, setActiveTab] = useState<'json' | 'header' | 'platformio' | 'arduino'>('json');
+  const [activeTab, setActiveTab] = useState<'user_config' | 'json' | 'header' | 'platformio' | 'arduino'>('user_config');
   const [copied, setCopied] = useState<boolean>(false);
 
   const jsonCode = generateBoardConfigJson(config, selectedBoard, selectedGnss);
   const headerCode = generateCppHeader(config, selectedBoard, selectedGnss);
+  // What the firmware actually reads (DIY_PIN_* / DIY_HW_*); RTK Lite: the AT commands are in its comments
+  const userConfigCode = generateFirmwareUserConfig(config, selectedBoard, selectedGnss);
+  const fwBoard = getFirmwareBoard(selectedBoard.id);
   const pioCode = generatePlatformIoIni(selectedBoard, selectedGnss, config);
 
   const isC3 = selectedBoard.family === 'esp32-c3';
@@ -42,7 +47,20 @@ export const CodeOutputModal: React.FC<Props> = ({
     ? 'rp2040:rp2040:rpipico'
     : 'esp32:esp32:esp32';
 
-  const arduinoCliCommand = `# Arduino CLI compilation command for ${selectedBoard.name}
+  const arduinoCliCommand = fwBoard
+    ? `# Build ${FIRMWARE_TIER_LABEL[fwBoard.tier]} for ${selectedBoard.name} (target ${fwBoard.target})
+# Same scripts as CI and the cloud compiler (docs/BUILDING.md${fwBoard.tier === 'lite' ? ', docs/RTK_LITE.md' : ''}).
+${
+  fwBoard.tier === 'lite'
+    ? `tools/setup-toolchain-lite.sh            # once: arduino-esp32, arduino-pico, Adafruit nRF52
+${buildCommandFor(fwBoard)}   # -> build/lite/${fwBoard.target}/
+# RTK Lite reads no user_config.h: configure it with the AT commands listed in user_config.h.`
+    : `tools/setup-toolchain.sh                 # once: arduino-cli, arduino-esp32 and libraries
+cp user_config.h Firmware/RTK_Everywhere/user_config.h   # the user_config.h tab
+${buildCommandFor(fwBoard)}   # -> build/${fwBoard.target}/`
+}
+`
+    : `# Arduino CLI compilation command for ${selectedBoard.name}
 arduino-cli compile --fqbn ${fqbn} \\
   --build-property "compiler.cpp.extra_flags=-DBOARD_${selectedBoard.id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}=1 -DGNSS_${selectedGnss.id.toUpperCase()}=1 ${
     isC3 || isC6 ? '-DCOMPILE_BLE_ONLY=1' : ''
@@ -52,6 +70,8 @@ arduino-cli compile --fqbn ${fqbn} \\
 
   const getCurrentCode = () => {
     switch (activeTab) {
+      case 'user_config':
+        return userConfigCode;
       case 'json':
         return jsonCode;
       case 'header':
@@ -65,6 +85,8 @@ arduino-cli compile --fqbn ${fqbn} \\
 
   const getFileName = () => {
     switch (activeTab) {
+      case 'user_config':
+        return 'user_config.h';
       case 'json':
         return `${selectedBoard.id}_${selectedGnss.id}_config.json`;
       case 'header':
@@ -124,6 +146,17 @@ arduino-cli compile --fqbn ${fqbn} \\
 
         <div className="flex items-center space-x-2">
           <div className="flex bg-slate-900 p-1 rounded-lg border border-slate-800 text-xs">
+            <button
+              onClick={() => setActiveTab('user_config')}
+              className={`px-3 py-1 rounded font-mono font-medium transition ${
+                activeTab === 'user_config'
+                  ? 'bg-emerald-500 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+              title="The file the firmware build reads (DIY_PIN_* / DIY_HW_*)"
+            >
+              user_config.h
+            </button>
             <button
               onClick={() => setActiveTab('json')}
               className={`px-3 py-1 rounded font-mono font-medium transition ${

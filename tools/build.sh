@@ -12,9 +12,19 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="$HOME/.local/bin:$PATH"
 cd "$ROOT"
 
+# Version: SparkFun's release number plus "u" (universal), e.g. 3.5u, or 3.5.1u for a DIY-only update on the
+# same SparkFun base (docs/FIRMWARE_UPDATES.md)
 VERSION="${VERSION:-$(cat tools/VERSION)}"
-MAJOR="${VERSION%%.*}"
-MINOR="${VERSION#*.}"
+VERSION="${VERSION#v}"
+NUM="${VERSION%%[!0-9.]*}"
+SUFFIX="${VERSION#"$NUM"}"
+MAJOR="${NUM%%.*}"
+REST="${NUM#*.}"
+MINOR="${REST%%.*}"
+PATCH=0
+[ "$REST" != "$MINOR" ] && PATCH="${REST#*.}"
+UNIVERSAL=0
+[ "$SUFFIX" = "u" ] && UNIVERSAL=1
 DEBUG_LEVEL="${DEBUG_LEVEL:-none}"
 ENABLE_DEVELOPER="${ENABLE_DEVELOPER:-false}"
 TARGETS_FILE="$ROOT/tools/targets.txt"
@@ -51,7 +61,8 @@ for target in "$@"; do
   out="$ROOT/build/$name"
   rm -rf "$out"; mkdir -p "$out"
   echo "=== Building $name ($fqbn, $partitions) v$VERSION"
-  flags="-MMD -c -DFIRMWARE_VERSION_MAJOR=$MAJOR -DFIRMWARE_VERSION_MINOR=$MINOR -DENABLE_DEVELOPER=$ENABLE_DEVELOPER"
+  flags="-MMD -c -DFIRMWARE_VERSION_MAJOR=$MAJOR -DFIRMWARE_VERSION_MINOR=$MINOR -DFIRMWARE_VERSION_PATCH=$PATCH"
+  flags="$flags -DFIRMWARE_VERSION_UNIVERSAL=$UNIVERSAL -DENABLE_DEVELOPER=$ENABLE_DEVELOPER"
   flags="$flags \"-DPOINTPERFECT_IP_TOKEN=${POINTPERFECT_IP_TOKEN:-0xAA,0xBB,0xCC,0xDD,0x00,0x11,0x22,0x33,0x0A,0x0B,0x0C,0x0D,0x00,0x01,0x02,0x03}\""
   flags="$flags \"-DPOINTPERFECT_RTCM_TOKEN=${POINTPERFECT_RTCM_TOKEN:-0xAA,0xBB,0xCC,0xDD,0x00,0x11,0x22,0x33,0x0A,0x0B,0x0C,0x0D,0x00,0x01,0x02,0x03}\""
   for d in $defines; do flags="$flags $d"; done
@@ -69,6 +80,8 @@ for target in "$@"; do
   grep -E "Sketch uses|Global variables" "$out/compile.log" || true
   b="$ROOT/build/.cache/$name"
   base="RTK_Everywhere_DIY_${name}_v${MAJOR}_${MINOR}"
+  [ "$PATCH" != "0" ] && base="${base}_${PATCH}"
+  base="${base}${SUFFIX}"
   cp "$b/RTK_Everywhere.ino.bin" "$out/$base.bin"
   cp "$b/RTK_Everywhere.ino.merged.bin" "$out/${base}_merged_flash_at_0x0.bin"
   cp "$b/RTK_Everywhere.ino.bootloader.bin" "$out/bootloader.bin"

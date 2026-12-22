@@ -1,7 +1,9 @@
 name: Build DIY firmware (all targets)
 
-# Builds every board target in tools/targets.txt with tools/build.sh (the same command used in
-# Codespaces), runs the host unit tests and the Studio type check, and uploads the binaries.
+# Builds every board: RTK Everywhere targets in tools/targets.txt (generated from tools/boards.json) with
+# tools/build.sh, and RTK Lite targets in tools/targets_lite.txt with tools/build_lite.sh - the same commands
+# used in Codespaces. Also runs the host unit tests, checks that the generated files are up to date, and
+# type-checks / builds the Studio. Binaries are uploaded as artifacts.
 on:
   push:
     branches: [main]
@@ -18,8 +20,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  targets:
+    name: List targets
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.t.outputs.full }}
+      lite: ${{ steps.t.outputs.lite }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Generated files are up to date (boards.json, diy_settings.py)
+        run: |
+          python3 tools/gen_board_profiles.py
+          git diff --exit-code -- Firmware/RTK_Everywhere/Board_Profiles.h Firmware/RTK_Everywhere/DiySettings*.h \
+            Firmware/RTK_Everywhere/AP-Config/index.html tools/targets.txt src/data/boardPins.generated.ts \
+            || { echo "::error::Run python3 tools/gen_board_profiles.py and commit the result"; exit 1; }
+      - id: t
+        run: |
+          full=$(tools/build.sh --list | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          lite=$(tools/build_lite.sh --list | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          echo "full=$full" >> $GITHUB_OUTPUT
+          echo "lite=$lite" >> $GITHUB_OUTPUT
+
   host-tests:
-    name: Host tests (tilt EKF, IMU parsers, NMEA)
+    name: Host tests (tilt EKF, IMU drivers, NMEA, GNSS profiles, links)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -39,18 +62,13 @@ jobs:
       - run: npm run build
 
   firmware:
-    name: Firmware ${{ matrix.target }}
+    name: RTK Everywhere ${{ matrix.target }}
+    needs: targets
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        target:
-          - sparkfun-rtk
-          - sparkfun-bluesmirf-v2
-          - esp32-devkitc
-          - esp32-wrover-devkit-16mb
-          - cyd-esp32-2432s028
-          - esp32-s3-devkitc-1
+        target: ${{ fromJson(needs.targets.outputs.full) }}
     steps:
       - uses: actions/checkout@v7
       - name: Cache Arduino core and libraries
@@ -72,4 +90,40 @@ jobs:
           path: |
             build/${{ matrix.target }}/*.bin
             build/${{ matrix.target }}/FLASHING.txt
+          retention-days: 30
+
+  lite:
+    name: RTK Lite ${{ matrix.target }}
+    needs: targets
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.targets.outputs.lite) }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache Arduino cores and libraries
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.arduino15
+            ~/.arduino-lite
+            ~/Arduino-lite
+            ~/.local/bin/arduino-cli
+          key: arduino-lite-${{ hashFiles('tools/setup-toolchain-lite.sh', 'tools/setup-toolchain.sh') }}
+      - name: Install toolchain (esp32 3.0.7, arduino-pico 6.5.0, Adafruit nRF52 1.7.0, pinned libraries)
+        run: tools/setup-toolchain-lite.sh
+      - name: Build
+        run: tools/build_lite.sh ${{ matrix.target }}
+      - name: Upload binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: lite-${{ matrix.target }}
+          path: |
+            build/lite/${{ matrix.target }}/*.bin
+            build/lite/${{ matrix.target }}/*.uf2
+            build/lite/${{ matrix.target }}/*.hex
+            build/lite/${{ matrix.target }}/*.zip
+            build/lite/${{ matrix.target }}/*.txt
+          if-no-files-found: error
           retention-days: 30

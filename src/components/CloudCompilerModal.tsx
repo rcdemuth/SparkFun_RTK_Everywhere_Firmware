@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { generateFirmwareUserConfig } from '../utils/codeGenerator';
+import { generateFirmwareUserConfig, generateLiteAtCommands } from '../utils/codeGenerator';
+import {
+  FIRMWARE_TIER_LABEL,
+  buildCommandFor,
+  esptoolChip,
+  firmwareArtifacts,
+  flashMethodForChip,
+  getFirmwareBoard,
+} from '../data/firmware';
 import { ESPLoader, Transport } from 'esptool-js';
 import {
   Cloud,
@@ -51,6 +59,19 @@ export const CloudCompilerModal: React.FC<Props> = ({
   config,
 }) => {
   const [activeTab, setActiveTab] = useState<TabType>('api_dispatch');
+
+  // Firmware for this board (tools/boards.json): RTK Everywhere targets are built with tools/build.sh,
+  // RTK Lite targets with tools/build_lite.sh; the build and the release assets use the target name.
+  const fwBoard = getFirmwareBoard(selectedBoard.id);
+  const target = fwBoard?.target ?? selectedBoard.id;
+  const tier = fwBoard?.tier ?? 'full';
+  const isLite = tier === 'lite';
+  const buildCommand = fwBoard ? buildCommandFor(fwBoard) : `tools/build.sh ${target}`;
+  const artifacts = fwBoard ? firmwareArtifacts(fwBoard) : { folder: `build/${target}/`, files: [] as string[] };
+  const flashMethod = flashMethodForChip(fwBoard?.chip ?? 'esp32');
+  const esp = esptoolChip(fwBoard?.chip ?? 'esp32');
+  const liteAt = isLite ? generateLiteAtCommands(config, selectedBoard, selectedGnss) : [];
+  const [copiedAt, setCopiedAt] = useState<boolean>(false);
   const [repo, setRepo] = useState<string>(() => {
     return localStorage.getItem('rtk_gh_repo') || 'rcdemuth/SparkFun_RTK_Everywhere_Firmware';
   });
@@ -130,7 +151,8 @@ export const CloudCompilerModal: React.FC<Props> = ({
   const dispatchPayload = {
     ref: 'main',
     inputs: {
-      board_id: selectedBoard.id,
+      // Firmware target name (FIRMWARE_BOARDS.target), not the Studio card id
+      board_id: target,
       operating_mode: config.deviceRole === 'base' ? 'base_station' : 'rover',
       primary_comms: primaryComms,
       gnss_model: selectedGnss.id,
@@ -321,11 +343,23 @@ export const CloudCompilerModal: React.FC<Props> = ({
   };
 
   const workflowYamlContent = `# The cloud compiler runs .github/workflows/compile_firmware.yml in your repository.
-# It installs the toolchain (tools/setup-toolchain.sh), writes the user_config.h generated here,
-# resolves the board target (tools/target_for_board.py) and runs tools/build.sh ${selectedBoard.id}.
-# Inputs sent: board_id=${selectedBoard.id}, gnss_model=${selectedGnss.id}, operating_mode, primary_comms,
+# Board: ${selectedBoard.name}
+# Firmware: ${FIRMWARE_TIER_LABEL[tier]}, target ${target}
+# Build command: ${buildCommand}
+#   RTK Everywhere targets (tools/targets.txt): tools/setup-toolchain.sh, then tools/build.sh <target>
+#     with the user_config.h generated here (DIY_PIN_* / DIY_HW_* overrides) -> build/<target>/
+#   RTK Lite targets (tools/targets_lite.txt): tools/setup-toolchain-lite.sh, then tools/build_lite.sh <target>
+#     -> build/lite/<target>/. RTK Lite reads no user_config.h: apply the AT commands after flashing.
+# Inputs sent: board_id=${target}, gnss_model=${selectedGnss.id}, operating_mode, primary_comms,
 # custom_config_b64 (user_config.h), board_config_json.
-# The artifact contains *_merged_flash_at_0x0.bin: flash it at 0x0 with the flasher below.`;
+# Output files: ${artifacts.files.join(', ')}
+# ${
+    flashMethod === 'esptool'
+      ? 'Flash *_merged_flash_at_0x0.bin at 0x0 with the Web Serial flasher (esptool-js).'
+      : flashMethod === 'uf2'
+      ? 'Flash the .uf2 by copying it onto the RPI-RP2 / RP2350 drive (hold BOOTSEL while plugging in).'
+      : 'Flash the .uf2 onto the UF2 bootloader drive (double-tap RESET) or the .zip with adafruit-nrfutil / BLE DFU.'
+  }`;
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl space-y-0">
@@ -345,7 +379,7 @@ export const CloudCompilerModal: React.FC<Props> = ({
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Compile and package RTK Everywhere firmware directly in GitHub Actions with custom pin maps and protocols
+              Compile and package RTK Everywhere (ESP32 / ESP32-S3) or RTK Lite firmware in GitHub Actions with custom pin maps and protocols
             </p>
           </div>
         </div>
@@ -356,6 +390,17 @@ export const CloudCompilerModal: React.FC<Props> = ({
             <Cpu className="w-3.5 h-3.5 text-cyan-400" />
             <span className="font-semibold text-white">{selectedBoard.name}</span>
             <span className="text-slate-500 font-mono text-[11px]">({selectedBoard.family})</span>
+          </div>
+
+          <div
+            className={`px-2.5 py-1 border rounded-md flex items-center gap-1.5 ${
+              isLite ? 'bg-amber-950/60 border-amber-700 text-amber-200' : 'bg-emerald-950/60 border-emerald-700 text-emerald-200'
+            }`}
+            title={buildCommand}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span className="font-semibold">{FIRMWARE_TIER_LABEL[tier]}</span>
+            <span className="font-mono text-[11px] opacity-80">{target}</span>
           </div>
 
           <div className="px-2.5 py-1 bg-slate-800/90 border border-slate-700 rounded-md text-slate-300 flex items-center gap-1.5">
@@ -407,7 +452,7 @@ export const CloudCompilerModal: React.FC<Props> = ({
           }`}
         >
           <Usb className="w-3.5 h-3.5" />
-          <span>Web Serial Browser Flasher</span>
+          <span>{flashMethod === 'esptool' ? 'Web Serial Browser Flasher' : 'Flashing (UF2 / DFU)'}</span>
         </button>
 
         <button
@@ -494,7 +539,22 @@ export const CloudCompilerModal: React.FC<Props> = ({
                   Ready to compile for {selectedBoard.name}
                 </h4>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  The workflow will inject your custom pin allocation (TX: {config.pins.gnssTx}, RX: {config.pins.gnssRx}, SDA: {config.pins.i2cSda}, SCL: {config.pins.i2cScl}), default {config.deviceRole} mode, and package a single 0x0 merged flash binary along with partition binaries.
+                  {isLite ? (
+                    <>
+                      Builds RTK Lite for target <code className="text-amber-300">{target}</code> with{' '}
+                      <code className="text-cyan-300">{buildCommand}</code>. RTK Lite reads no user_config.h: the release binary is
+                      the same, so your pins (TX: {config.pins.gnssTx}, RX: {config.pins.gnssRx}) and {config.deviceRole} mode are
+                      applied after flashing with the AT commands below.
+                    </>
+                  ) : (
+                    <>
+                      Builds RTK Everywhere for target <code className="text-emerald-300">{target}</code> with{' '}
+                      <code className="text-cyan-300">{buildCommand}</code>, injecting your pin allocation (TX: {config.pins.gnssTx},
+                      RX: {config.pins.gnssRx}, SDA: {config.pins.i2cSda}, SCL: {config.pins.i2cScl}) and hardware choices as
+                      user_config.h, default {config.deviceRole} mode, and packages a single 0x0 merged flash binary along with
+                      partition binaries.
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -516,6 +576,72 @@ export const CloudCompilerModal: React.FC<Props> = ({
                 )}
               </button>
             </div>
+
+            {/* Prebuilt release binaries (published per target) */}
+            <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-semibold text-white flex items-center gap-2">
+                  <Download className="w-4 h-4 text-emerald-400" />
+                  Prebuilt firmware for {target}
+                </h4>
+                <a
+                  href={`https://github.com/${repo}/releases/latest`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-400 hover:underline flex items-center gap-1 font-semibold"
+                >
+                  Open latest release <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                {fwBoard?.ciBuilt
+                  ? 'This target is built by CI; releases publish its files per target. '
+                  : 'This target is built on demand (cloud compiler or locally). '}
+                Local build: <code className="text-cyan-300">{buildCommand}</code> writes{' '}
+                <code className="text-slate-300">{artifacts.folder}</code>:
+              </p>
+              <ul className="list-disc list-inside font-mono text-[11px] text-slate-300 space-y-0.5">
+                {artifacts.files.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+              {!isLite && (
+                <p className="text-[11px] text-slate-500">
+                  A release binary uses the board profile defaults; your Studio pin and hardware choices need the cloud build
+                  above (or the same values set later in Web Config &gt; DIY Hardware).
+                </p>
+              )}
+            </div>
+
+            {/* RTK Lite: run-time configuration */}
+            {isLite && (
+              <div className="bg-amber-950/20 p-4 rounded-lg border border-amber-800/50 space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-semibold text-amber-200 flex items-center gap-2">
+                    <Terminal className="w-4 h-4 text-amber-400" />
+                    RTK Lite configuration (AT commands, docs/RTK_LITE.md)
+                  </h4>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(liteAt.join('\n'));
+                      setCopiedAt(true);
+                      setTimeout(() => setCopiedAt(false), 2000);
+                    }}
+                    className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 font-semibold flex items-center gap-1.5"
+                  >
+                    {copiedAt ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedAt ? 'Copied' : 'Copy commands'}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Open the USB serial port (any baud) or connect a BLE terminal to "RTK Lite XXXX", wait 1 s, type{' '}
+                  <code className="text-amber-300">$$$</code> (answer OK), then send:
+                </p>
+                <pre className="p-3 bg-slate-950 border border-slate-800 rounded font-mono text-[11px] text-amber-200 overflow-x-auto">
+                  {liteAt.join('\n')}
+                </pre>
+              </div>
+            )}
 
             {/* Live Progress / Status View */}
             {runStatus.status !== 'idle' && (
@@ -575,7 +701,7 @@ export const CloudCompilerModal: React.FC<Props> = ({
                     <div>
                       <h5 className="font-bold text-emerald-300">Firmware Build Succeeded!</h5>
                       <p className="text-slate-300 text-[11px] mt-0.5">
-                        Download your ZIP artifact containing the merged 0x0 binary and flash right away.
+                        Download the ZIP artifact ({artifacts.files[0]?.split(' ')[0] ?? 'firmware'}) and flash it.
                       </p>
                     </div>
 
@@ -594,7 +720,7 @@ export const CloudCompilerModal: React.FC<Props> = ({
                         className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-md border border-slate-700 transition flex items-center gap-1"
                       >
                         <Usb className="w-3.5 h-3.5 text-cyan-400" />
-                        <span>Flash via Web Serial</span>
+                        <span>{flashMethod === 'esptool' ? 'Flash via Web Serial' : 'Flashing instructions'}</span>
                       </button>
                     </div>
                   </div>
@@ -647,7 +773,8 @@ export const CloudCompilerModal: React.FC<Props> = ({
                   </div>
                   <h5 className="font-semibold text-white">Select Your Options</h5>
                   <p className="text-slate-400 text-[11px] leading-relaxed">
-                    Select Board: <code className="text-cyan-400">{selectedBoard.id}</code>, Mode: <code className="text-amber-400">{config.deviceRole === 'base' ? 'base_station' : 'rover'}</code>.
+                    Board ID: <code className="text-cyan-400">{target}</code> ({FIRMWARE_TIER_LABEL[tier]}), Mode:{' '}
+                    <code className="text-amber-400">{config.deviceRole === 'base' ? 'base_station' : 'rover'}</code>.
                   </p>
                 </div>
 
@@ -657,7 +784,8 @@ export const CloudCompilerModal: React.FC<Props> = ({
                   </div>
                   <h5 className="font-semibold text-white">Download Zip Artifact</h5>
                   <p className="text-slate-400 text-[11px] leading-relaxed">
-                    In ~2 minutes, the run finishes with your <code className="text-emerald-400">RTK_Everywhere_Merged_Flash_at_0x0.bin</code> ready to flash!
+                    When the run finishes, the artifact holds <code className="text-emerald-400">{artifacts.files[0]?.split(' ')[0]}</code>{' '}
+                    ready to flash.
                   </p>
                 </div>
               </div>
@@ -682,8 +810,62 @@ export const CloudCompilerModal: React.FC<Props> = ({
           </div>
         )}
 
-        {/* TAB 3: WEB SERIAL FLASHER */}
-        {activeTab === 'web_serial' && (
+        {/* TAB 3: FLASHING. RP2040 / RP2350 (UF2 drag and drop) and nRF52840 (UF2 / DFU) are not flashed over Web Serial */}
+        {activeTab === 'web_serial' && flashMethod !== 'esptool' && (
+          <div className="space-y-4">
+            <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-3 text-xs">
+              <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+                <Usb className="w-4 h-4 text-cyan-400" />
+                {flashMethod === 'uf2'
+                  ? `Flash ${selectedBoard.name} by drag and drop (UF2)`
+                  : `Flash ${selectedBoard.name} (UF2 bootloader or DFU)`}
+              </h4>
+              <p className="text-slate-400">
+                This board is not an ESP32, so the esptool Web Serial flasher does not apply. Use the{' '}
+                <code className="text-amber-300">.uf2</code> from the release or build ({artifacts.folder}):
+              </p>
+              {flashMethod === 'uf2' ? (
+                <ol className="list-decimal list-inside space-y-1.5 text-slate-300">
+                  <li>
+                    Hold <strong>BOOTSEL</strong> and plug the board into USB. A drive named{' '}
+                    <code className="text-cyan-300">{fwBoard?.chip === 'rp2350' ? 'RP2350' : 'RPI-RP2'}</code> appears.
+                  </li>
+                  <li>
+                    Copy <code className="text-emerald-300">RTK_Lite_{target}_v*.uf2</code> onto the drive. The board reboots into RTK
+                    Lite when the copy finishes.
+                  </li>
+                  <li>
+                    Later updates: a button set to function 9 (firmware update) or{' '}
+                    <code className="text-cyan-300">arduino-cli upload</code> (1200-baud touch) instead of BOOTSEL.
+                  </li>
+                </ol>
+              ) : (
+                <ol className="list-decimal list-inside space-y-1.5 text-slate-300">
+                  <li>
+                    Double-tap <strong>RESET</strong>: the UF2 bootloader drive appears. Copy{' '}
+                    <code className="text-emerald-300">RTK_Lite_{target}_v*.uf2</code> onto it.
+                  </li>
+                  <li>
+                    Or over USB serial:{' '}
+                    <code className="text-cyan-300">
+                      adafruit-nrfutil dfu serial -pkg RTK_Lite_{target}_v*.zip -p &lt;port&gt; -b 115200 --singlebank
+                    </code>
+                  </li>
+                  <li>
+                    Or over the air: send <code className="text-emerald-300">RTK_Lite_{target}_v*.zip</code> with nRF Connect or Bluefruit
+                    Connect (BLE DFU service). The image is for the S140 6.1.1 SoftDevice of the T-Echo bootloader.
+                  </li>
+                </ol>
+              )}
+              <p className="text-[11px] text-slate-500">
+                Then configure the board with the AT commands from the cloud build tab (docs/RTK_LITE.md, "First start").
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: WEB SERIAL FLASHER (ESP32 family, esptool-js) */}
+        {activeTab === 'web_serial' && flashMethod === 'esptool' && (
           <div className="space-y-4">
             <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-3">
               <div className="flex items-center justify-between">
@@ -693,7 +875,9 @@ export const CloudCompilerModal: React.FC<Props> = ({
                     In-Browser Web Serial Flasher (Chrome / Edge / Opera)
                   </h4>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Flash your compiled firmware directly into the ESP32 via USB without installing Arduino or Python tools.
+                    Flash your compiled firmware directly into the {esp.name.toUpperCase()} via USB without installing Arduino or
+                    Python tools. File: <code className="text-emerald-300">{artifacts.files[0]?.split(' ')[0]}</code> at 0x0
+                    {esp.bootloader === '0x0' ? ' (bootloader also at 0x0 on this chip)' : ''}.
                   </p>
                 </div>
 
@@ -735,7 +919,7 @@ export const CloudCompilerModal: React.FC<Props> = ({
                   >
                     <option value="0x0000">0x0000 (Merged All-in-One Binary - Recommended)</option>
                     <option value="0x10000">0x10000 (Application Binary Only)</option>
-                    <option value="0x1000">0x1000 (ESP32 Bootloader)</option>
+                    {esp.bootloader !== '0x0' && <option value={esp.bootloader}>{esp.bootloader} ({esp.name} bootloader)</option>}
                     <option value="0x8000">0x8000 (Partitions Table)</option>
                   </select>
                 </div>

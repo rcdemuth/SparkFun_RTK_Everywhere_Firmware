@@ -41,7 +41,22 @@ LIBS=(
   "SparkFun Extensible Message Parser@2.0.2"
   "SparkFun Toolkit@1.0.6"
 )
+# DIY builder hardware: displays, touch, LEDs, LoRa radios (versions: docs/UPSTREAMS.md, docs/MEMORY.md).
+# GFX Library for Arduino stays at 1.5.0: 1.5.1 and later do not compile on core 3.0.7.
+DIY_LIBS=(
+  "U8g2@2.36.19"
+  "GFX Library for Arduino@1.5.0"
+  "Adafruit GFX Library@2.0.1"
+  "Adafruit BusIO@1.17.4"
+  "GxEPD2@1.6.9"
+  "heltec-eink-modules@4.6.0"
+  "hd44780@1.3.2"
+  "RadioLib@7.8.1"
+  "Adafruit NeoPixel@1.16.0"
+  "Adafruit DotStar@1.2.5"
+)
 for l in "${LIBS[@]}"; do arduino-cli lib install "$l" >/dev/null; done
+for l in "${DIY_LIBS[@]}"; do arduino-cli lib install --no-deps "$l" >/dev/null; done
 
 LIBDIR="$(arduino-cli config get directories.user)/libraries"
 if [ ! -d "$LIBDIR/ESP32_BleSerial" ]; then

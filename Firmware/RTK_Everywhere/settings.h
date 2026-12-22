@@ -1278,40 +1278,8 @@ struct Settings
     float pppHorizontalConvergence = 0.10; // Meters, required horizontal convergence for PPP fix
     float pppVerticalConvergence = 0.15; // Meters, required vertical convergence for PPP fix
 
-    // DIY builder (RTK_DIY only). Pin defaults come from Board_Profiles.h; -1 = not connected.
-    // Changing a pin or the GNSS/IMU type takes effect after a reboot.
-    uint8_t diyGnssType = DIY_GNSS_TYPE_DEFAULT; // DIY_GNSS_TYPE_e: 0 = auto-detect (LG290P, UM980, ZED-F9P/X20P)
-    uint32_t diyGnssBaud = 0;         // ESP32 <-> GNSS baud. 0 = receiver default
-    uint8_t diyGnssUart = 1;          // Receiver UART (COM) number wired to the ESP32 (LG290P/UM980: 1-3)
-    uint8_t diyGnssRadioUart = 0;     // Receiver UART wired to a correction radio, 0 = none
-    int8_t diyPinGnssTx = DIY_PIN_GNSS_TX_DEFAULT;       // ESP32 TX -> GNSS RX
-    int8_t diyPinGnssRx = DIY_PIN_GNSS_RX_DEFAULT;       // ESP32 RX <- GNSS TX
-    int8_t diyPinGnssReset = DIY_PIN_GNSS_RESET_DEFAULT; // Active low GNSS reset
-    int8_t diyPinGnssPps = DIY_PIN_GNSS_PPS_DEFAULT;
-    int8_t diyPinI2cSda = DIY_PIN_I2C_SDA_DEFAULT;       // Qwiic: ZED-F9P/X20P, MAX17048, OLED, I2C IMUs
-    int8_t diyPinI2cScl = DIY_PIN_I2C_SCL_DEFAULT;
-    int8_t diyPinImuTx = DIY_PIN_IMU_TX_DEFAULT;         // ESP32 TX -> IMU RX
-    int8_t diyPinImuRx = DIY_PIN_IMU_RX_DEFAULT;         // ESP32 RX <- IMU TX
-    int8_t diyPinButton = DIY_PIN_BUTTON_DEFAULT;        // Active low push button
-    int8_t diyPinStatusLed = DIY_PIN_STATUS_LED_DEFAULT;
-    bool diyStatusLedActiveLow = DIY_STATUS_LED_ACTIVE_LOW_DEFAULT;
-    int8_t diyPinBatteryAdc = DIY_PIN_BATTERY_ADC_DEFAULT; // Battery voltage through a divider
-    float diyBatteryDividerRatio = 2.0;                  // Vbat / Vadc
-    int8_t diyPinChargerStat = DIY_PIN_CHARGER_STAT_DEFAULT; // Charger STAT, low = charging
-    int8_t diyPinSdCs = DIY_PIN_SD_CS_DEFAULT;
-    int8_t diyPinSpiSck = DIY_PIN_SPI_SCK_DEFAULT;
-    int8_t diyPinSpiMosi = DIY_PIN_SPI_MOSI_DEFAULT;
-    int8_t diyPinSpiMiso = DIY_PIN_SPI_MISO_DEFAULT;
-    uint8_t diyDisplayType = 0;       // 0 = none, 1 = SSD1306/SH1106 128x64 I2C OLED, 2 = 64x48 I2C OLED
-    bool diyFuelGauge = true;         // Probe for a MAX17048 on I2C
-    uint8_t diyImuType = DIY_IMU_TYPE_DEFAULT; // DIY_IMU_TYPE_e: 0 = none
-    uint32_t diyImuBaud = 0;          // 0 = IMU default
-    float diyImuMountRoll = 0.0;      // IMU mounting rotation relative to the pole frame, degrees
-    float diyImuMountPitch = 0.0;
-    float diyImuMountYaw = 0.0;
-    uint8_t diyHeadingSource = 0;     // 0 = auto, 1 = GNSS motion (rocking / walking) only, 2 = dual-antenna receiver only
-    float diyTiltMaxDeg = 30.0;       // Above this tilt angle, positions are not corrected
-    float diyMotionHeadingMinSpeed = 0.3; // m/s needed before course-over-ground is trusted for heading
+    // DIY builder (RTK_DIY only): generated from tools/diy_settings.py. Board defaults: tools/boards.json.
+#include "DiySettingsFields.h"
 
     // Add new settings to appropriate group above or create new group
     // Then also add to the same group in rtkSettingsEntries below
@@ -1986,38 +1954,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _float,    2, & settings.pppVerticalConvergence, "pppVerticalConvergence", gnssCmdUpdateSetting, },
 
     // DIY builder. Names starting with "diy" are only available on RTK_DIY (see settingAvailableOnPlatform)
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyGnssType, "diyGnssType", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint32_t, 0, & settings.diyGnssBaud, "diyGnssBaud", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyGnssUart, "diyGnssUart", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyGnssRadioUart, "diyGnssRadioUart", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinGnssTx, "diyPinGnssTx", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinGnssRx, "diyPinGnssRx", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinGnssReset, "diyPinGnssReset", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinGnssPps, "diyPinGnssPps", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinI2cSda, "diyPinI2cSda", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinI2cScl, "diyPinI2cScl", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinImuTx, "diyPinImuTx", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinImuRx, "diyPinImuRx", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinButton, "diyPinButton", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinStatusLed, "diyPinStatusLed", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _bool,     0, & settings.diyStatusLedActiveLow, "diyStatusLedActiveLow", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinBatteryAdc, "diyPinBatteryAdc", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    2, & settings.diyBatteryDividerRatio, "diyBatteryDividerRatio", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinChargerStat, "diyPinChargerStat", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinSdCs, "diyPinSdCs", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinSpiSck, "diyPinSpiSck", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinSpiMosi, "diyPinSpiMosi", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinSpiMiso, "diyPinSpiMiso", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyDisplayType, "diyDisplayType", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _bool,     0, & settings.diyFuelGauge, "diyFuelGauge", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyImuType, "diyImuType", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint32_t, 0, & settings.diyImuBaud, "diyImuBaud", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    1, & settings.diyImuMountRoll, "diyImuMountRoll", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    1, & settings.diyImuMountPitch, "diyImuMountPitch", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    1, & settings.diyImuMountYaw, "diyImuMountYaw", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyHeadingSource, "diyHeadingSource", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    1, & settings.diyTiltMaxDeg, "diyTiltMaxDeg", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    2, & settings.diyMotionHeadingMinSpeed, "diyMotionHeadingMinSpeed", nullptr, },
+#include "DiySettingsTable.h"
 
     // Add new settings to appropriate group above or create new group
     // Then also add to the same group in settings above

@@ -41,6 +41,10 @@ static uint32_t diySlantLastCount = 0;
 static uint32_t diySlantLastMs = 0;
 static uint32_t diySlantConfigMs = 0;
 
+static volatile bool diyCalCapture = false; // 6-position accelerometer calibration (diyAccelCalibrate)
+static double diyCalSum[3];
+static volatile uint32_t diyCalCount = 0;
+
 static diytilt::HipnucParser diyHipnuc;
 static diytilt::WitMotionParser diyWit;
 static diytilt::BnoRvcParser diyBno;
@@ -112,6 +116,18 @@ static void diyProcessSample(diytilt::ImuSample &s)
     if (!s.hasGyro || !s.hasAccel || dt <= 0)
         return;
 
+    // 6-position calibration capture (raw sensor frame), then bias / scale correction
+    if (diyCalCapture)
+    {
+        for (int i = 0; i < 3; i++)
+            diyCalSum[i] += s.accel[i];
+        diyCalCount = diyCalCount + 1;
+    }
+    const float bias[3] = {settings.diyAccelBiasX, settings.diyAccelBiasY, settings.diyAccelBiasZ};
+    const float scale[3] = {settings.diyAccelScaleX, settings.diyAccelScaleY, settings.diyAccelScaleZ};
+    for (int i = 0; i < 3; i++)
+        s.accel[i] = (s.accel[i] - bias[i]) / ((scale[i] > 0.5f && scale[i] < 1.5f) ? scale[i] : 1.0f);
+
     Vec3 w = mul(diyMount, v3(s.gyro[0], s.gyro[1], s.gyro[2]));
     Vec3 f = mul(diyMount, v3(s.accel[0], s.accel[1], s.accel[2]));
     if (diyEkfLock())
@@ -124,36 +140,65 @@ static void diyProcessSample(diytilt::ImuSample &s)
 }
 
 //----------------------------------------
-// I2C IMUs
+// I2C IMUs: register drivers shared with RTK Lite and the host tests (DiyRtkCore/ImuI2c.h)
+//   ST ISM330DHCX / ASM330LHHX / LSM6DSOX, LSM6DSV16X, TDK ICM-42688-P, ICM-20948, MPU-6050 / 6500 / 9250,
+//   BNO085 / BNO086 (SH-2 over I2C)
 //----------------------------------------
-static bool diyI2cWrite(uint8_t reg, uint8_t value)
+class DiyTwoWireBus : public diytilt::I2cBus
 {
-    i2c_0->beginTransmission(diyImuI2cAddress);
-    i2c_0->write(reg);
-    i2c_0->write(value);
-    return i2c_0->endTransmission() == 0;
-}
+  public:
+    TwoWire *w = nullptr;
+    bool writeReg(uint8_t addr, uint8_t reg, uint8_t value) override
+    {
+        w->beginTransmission(addr);
+        w->write(reg);
+        w->write(value);
+        return w->endTransmission() == 0;
+    }
+    bool readRegs(uint8_t addr, uint8_t reg, uint8_t *data, uint8_t count) override
+    {
+        w->beginTransmission(addr);
+        w->write(reg);
+        if (w->endTransmission(false) != 0)
+            return false;
+        if (w->requestFrom(addr, count) != count)
+            return false;
+        for (int i = 0; i < count; i++)
+            data[i] = w->read();
+        return true;
+    }
+    bool writeRaw(uint8_t addr, const uint8_t *data, size_t count) override
+    {
+        w->beginTransmission(addr);
+        w->write(data, count);
+        return w->endTransmission() == 0;
+    }
+    size_t readRaw(uint8_t addr, uint8_t *data, size_t count) override
+    {
+        size_t n = w->requestFrom(addr, (size_t)count);
+        for (size_t i = 0; i < n; i++)
+            data[i] = w->read();
+        return n;
+    }
+    size_t maxRead() const override
+    {
+        return 128; // arduino-esp32 I2C buffer
+    }
+    void delayMs(uint32_t ms) override
+    {
+        delay(ms);
+    }
+    uint32_t millis() override
+    {
+        return ::millis();
+    }
+};
+static DiyTwoWireBus diyImuBus;
+static diytilt::I2cImu diyI2cImu;
 
-static bool diyI2cRead(uint8_t reg, uint8_t *data, uint8_t count)
+static bool diyImuIsI2c()
 {
-    i2c_0->beginTransmission(diyImuI2cAddress);
-    i2c_0->write(reg);
-    if (i2c_0->endTransmission(false) != 0)
-        return false;
-    if (i2c_0->requestFrom(diyImuI2cAddress, count) != count)
-        return false;
-    for (int i = 0; i < count; i++)
-        data[i] = i2c_0->read();
-    return true;
-}
-
-static bool diyI2cProbe(uint8_t address, uint8_t whoReg, uint8_t whoValue, uint8_t whoValue2)
-{
-    diyImuI2cAddress = address;
-    uint8_t who = 0;
-    if (!diyI2cRead(whoReg, &who, 1))
-        return false;
-    return (who == whoValue) || (whoValue2 && who == whoValue2);
+    return diytilt::imuIsI2c(settings.diyImuType);
 }
 
 static bool diyI2cImuBegin()
@@ -163,75 +208,16 @@ static bool diyI2cImuBegin()
         snprintf(diyTiltText, sizeof(diyTiltText), "I2C IMU selected but no I2C pins");
         return false;
     }
-    switch (settings.diyImuType)
-    {
-    case DIY_IMU_ISM330DHCX: // DS13012 Rev 7 §9: WHO_AM_I 0x6B (ISM330DHCX, ASM330LHHX), 0x6C (LSM6DSOX)
-        if (!diyI2cProbe(0x6A, 0x0F, 0x6B, 0x6C) && !diyI2cProbe(0x6B, 0x0F, 0x6B, 0x6C))
-            return false;
-        diyI2cWrite(0x12, 0x01); // CTRL3_C software reset
-        delay(20);
-        diyI2cWrite(0x12, 0x44); // BDU + IF_INC
-        diyI2cWrite(0x10, 0x48); // CTRL1_XL 104 Hz, +-4 g
-        diyI2cWrite(0x11, 0x40); // CTRL2_G 104 Hz, +-250 dps
-        return true;
-    case DIY_IMU_LSM6DSV16X: // DS13510 Rev 4 §9: WHO_AM_I 0x70
-        if (!diyI2cProbe(0x6A, 0x0F, 0x70, 0) && !diyI2cProbe(0x6B, 0x0F, 0x70, 0))
-            return false;
-        diyI2cWrite(0x12, 0x01); // CTRL3 software reset
-        delay(20);
-        diyI2cWrite(0x12, 0x44); // BDU + IF_INC
-        diyI2cWrite(0x10, 0x06); // CTRL1 accel 120 Hz high performance
-        diyI2cWrite(0x11, 0x06); // CTRL2 gyro 120 Hz high performance
-        diyI2cWrite(0x15, 0x01); // CTRL6 +-250 dps
-        diyI2cWrite(0x17, 0x01); // CTRL8 +-4 g
-        return true;
-    case DIY_IMU_ICM42688: // DS-000347 Rev 1.8 §14: WHO_AM_I (0x75) = 0x47
-        if (!diyI2cProbe(0x68, 0x75, 0x47, 0) && !diyI2cProbe(0x69, 0x75, 0x47, 0))
-            return false;
-        diyI2cWrite(0x76, 0x00); // Bank 0
-        diyI2cWrite(0x11, 0x01); // DEVICE_CONFIG soft reset
-        delay(5);
-        diyI2cWrite(0x4F, 0x68); // GYRO_CONFIG0 +-250 dps, 100 Hz
-        diyI2cWrite(0x50, 0x48); // ACCEL_CONFIG0 +-4 g, 100 Hz
-        diyI2cWrite(0x4E, 0x0F); // PWR_MGMT0 gyro + accel low noise
-        delay(50);
-        return true;
-    default:
+    diyImuBus.w = i2c_0;
+    if (!diyI2cImu.begin(settings.diyImuType, diyImuBus))
         return false;
-    }
+    diyImuI2cAddress = diyI2cImu.i2cAddress();
+    return true;
 }
 
 static bool diyI2cImuRead(diytilt::ImuSample &s)
 {
-    uint8_t b[12];
-    memset(&s, 0, sizeof(s));
-    const float d2r = 0.017453292519943295f;
-    if (settings.diyImuType == DIY_IMU_ICM42688)
-    {
-        if (!diyI2cRead(0x1F, b, 12)) // ACCEL_DATA_X1.. then GYRO_DATA, big-endian
-            return false;
-        for (int i = 0; i < 3; i++)
-        {
-            int16_t a = (int16_t)((b[2 * i] << 8) | b[2 * i + 1]);
-            int16_t g = (int16_t)((b[6 + 2 * i] << 8) | b[6 + 2 * i + 1]);
-            s.accel[i] = a / 8192.0f * 9.80665f;
-            s.gyro[i] = g / 131.0f * d2r;
-        }
-    }
-    else
-    {
-        if (!diyI2cRead(0x22, b, 12)) // OUTX_L_G.. then OUTX_L_A, little-endian
-            return false;
-        for (int i = 0; i < 3; i++)
-        {
-            int16_t g = (int16_t)(b[2 * i] | (b[2 * i + 1] << 8));
-            int16_t a = (int16_t)(b[6 + 2 * i] | (b[6 + 2 * i + 1] << 8));
-            s.gyro[i] = g * 0.00875f * d2r;          // 8.75 mdps/LSB at +-250 dps
-            s.accel[i] = a * 0.000122f * 9.80665f;  // 0.122 mg/LSB at +-4 g
-        }
-    }
-    s.hasGyro = s.hasAccel = true;
-    return true;
+    return diyI2cImu.read(s);
 }
 
 //----------------------------------------
@@ -319,12 +305,6 @@ static bool diyUartImuPoll(diytilt::ImuSample &s)
 //----------------------------------------
 // IMU task: samples the IMU and runs the EKF prediction / gravity update
 //----------------------------------------
-static bool diyImuIsI2c()
-{
-    return settings.diyImuType == DIY_IMU_ISM330DHCX || settings.diyImuType == DIY_IMU_LSM6DSV16X ||
-           settings.diyImuType == DIY_IMU_ICM42688;
-}
-
 static void diyImuTask(void *e)
 {
     diytilt::ImuSample s;
@@ -333,7 +313,8 @@ static void diyImuTask(void *e)
     {
         if (diyImuIsI2c())
         {
-            if (millis() - lastI2c >= 10) // 100 Hz
+            bool bno = settings.diyImuType == DIY_IMU_BNO08X_I2C; // reports arrive on their own schedule
+            if (bno || millis() - lastI2c >= 10)                   // register IMUs: 100 Hz
             {
                 lastI2c = millis();
                 if (diyI2cImuRead(s))
@@ -597,9 +578,149 @@ void diyTiltUpdate()
     }
 }
 
+//----------------------------------------
+// Restart the alignment (menu / button): hold still, then rock the pole again
+//----------------------------------------
+void diyTiltRealign()
+{
+    if (!diyTiltStarted)
+        return;
+    if (settings.diyImuType == DIY_IMU_GNSS_INTERNAL)
+    {
+        diySlantConfigMs = 0; // UM981S: resend the configuration, the receiver re-aligns
+        return;
+    }
+    if (diyEkfLock())
+    {
+        diyEkf.reset();
+        diyEkf.setLever(diyLeverM);
+        diyEkfUnlock();
+    }
+    tiltPositionClear();
+}
+
+bool diyTiltIsCorrecting()
+{
+    return diyTiltStarted && tiltState == TILT_CORRECTING;
+}
+
+//----------------------------------------
+// 6-position accelerometer calibration (serial menu). Each axis is held pointing up and then down;
+// bias = (up + down) / 2 and scale = (up - down) / 2g, applied in the sensor frame before the EKF.
+//----------------------------------------
+static bool diyWaitKey(uint32_t timeoutMs)
+{
+    while (systemAvailable())
+        systemRead();
+    uint32_t start = millis();
+    while ((millis() - start) < timeoutMs)
+    {
+        if (systemAvailable())
+        {
+            int c = systemRead();
+            while (systemAvailable())
+                systemRead();
+            return (c != 'x') && (c != 'X');
+        }
+        delay(10);
+    }
+    return false;
+}
+
+bool diyAccelCalibrate()
+{
+    if (settings.diyImuType == DIY_IMU_NONE || settings.diyImuType == DIY_IMU_IM19 ||
+        settings.diyImuType == DIY_IMU_GNSS_INTERNAL)
+    {
+        systemPrintln("Calibration needs an I2C or UART IMU (not the IM19 or the receiver's internal IMU)");
+        return false;
+    }
+    bool started = diyTiltStarted;
+    if (!started)
+        diyTiltStart();
+    if (!diyTiltImuFound)
+    {
+        systemPrintf("IMU not found: %s\r\n", diyTiltText);
+        if (!started)
+            diyTiltStop();
+        return false;
+    }
+    // Measure raw values: clear the old calibration while capturing
+    float oldB[3] = {settings.diyAccelBiasX, settings.diyAccelBiasY, settings.diyAccelBiasZ};
+    float oldS[3] = {settings.diyAccelScaleX, settings.diyAccelScaleY, settings.diyAccelScaleZ};
+    const char *pose[6] = {"+X (arrow X) pointing UP", "+X pointing DOWN", "+Y pointing UP",
+                           "+Y pointing DOWN", "+Z (component side) pointing UP", "+Z pointing DOWN"};
+    float mean[6] = {0};
+    systemPrintln("6-position accelerometer calibration. Rest the IMU (or the pole head) on a still, level surface");
+    systemPrintln("in each position. Press a key when it is in place (x = cancel).");
+    for (int p = 0; p < 6; p++)
+    {
+        systemPrintf("Position %d of 6: %s. Press a key... ", p + 1, pose[p]);
+        if (!diyWaitKey(120000))
+        {
+            systemPrintln("cancelled");
+            if (!started)
+                diyTiltStop();
+            return false;
+        }
+        delay(500); // hands off
+        diyCalSum[0] = diyCalSum[1] = diyCalSum[2] = 0;
+        diyCalCount = 0;
+        diyCalCapture = true;
+        delay(2000);
+        diyCalCapture = false;
+        if (diyCalCount < 20)
+        {
+            systemPrintln("too few IMU samples, check the IMU");
+            if (!started)
+                diyTiltStop();
+            return false;
+        }
+        int axis = p / 2;
+        // Undo the current correction to get raw values: raw = corrected * scale + bias
+        mean[p] = (float)(diyCalSum[axis] / diyCalCount);
+        systemPrintf("%0.4f m/s2 (%lu samples)\r\n", mean[p], (unsigned long)diyCalCount);
+    }
+    const float g = 9.80665f;
+    float bias[3], scale[3];
+    for (int a = 0; a < 3; a++)
+    {
+        float up = mean[2 * a], down = mean[2 * a + 1];
+        bias[a] = (up + down) / 2;
+        scale[a] = (up - down) / (2 * g);
+        if (scale[a] < 0.8f || scale[a] > 1.2f || fabsf(bias[a]) > 2.0f)
+        {
+            systemPrintf("Axis %c looks wrong (up %0.3f, down %0.3f): was the IMU turned the right way? Not saved.\r\n",
+                         'X' + a, up, down);
+            if (!started)
+                diyTiltStop();
+            return false;
+        }
+    }
+    (void)oldB;
+    (void)oldS;
+    settings.diyAccelBiasX = bias[0];
+    settings.diyAccelBiasY = bias[1];
+    settings.diyAccelBiasZ = bias[2];
+    settings.diyAccelScaleX = scale[0];
+    settings.diyAccelScaleY = scale[1];
+    settings.diyAccelScaleZ = scale[2];
+    systemPrintf("Bias X %0.4f Y %0.4f Z %0.4f m/s2, scale X %0.4f Y %0.4f Z %0.4f. Saved.\r\n", bias[0], bias[1],
+                 bias[2], scale[0], scale[1], scale[2]);
+    if (!started)
+        diyTiltStop();
+    diyTiltRealign();
+    return true;
+}
+
 #else  // COMPILE_DIY_TILT
 const char *diyTiltStatusText()
 {
     return "Not compiled";
+}
+void diyTiltRealign() {}
+bool diyTiltIsCorrecting()
+{
+    return false;
 }
 #endif // COMPILE_DIY_TILT

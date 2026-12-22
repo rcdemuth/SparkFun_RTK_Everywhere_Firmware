@@ -90,11 +90,11 @@ typedef enum
     DIY_DISPLAY_NONE = 0,
     DIY_DISPLAY_SPARKFUN_OLED_128X64, // Upstream RTK Everywhere screens (SSD1306 via SparkFun Qwiic OLED)
     DIY_DISPLAY_SPARKFUN_OLED_64X48,
-    DIY_DISPLAY_SSD1306_128X64,       // U8g2, I2C (0.96")
+    DIY_DISPLAY_SSD1306_128X64,       // I2C (0.96"): upstream screens in RTK Everywhere, U8g2 in RTK Lite
     DIY_DISPLAY_SH1106_128X64,        // U8g2, I2C (1.3")
     DIY_DISPLAY_SSD1306_72X40,        // U8g2, I2C (0.42" ESP32-C3 OLED boards)
     DIY_DISPLAY_SSD1306_128X32,       // U8g2, I2C (0.91")
-    DIY_DISPLAY_SSD1315_128X64,       // U8g2 (SSD1306-compatible), keypad/encoder combo boards
+    DIY_DISPLAY_SSD1315_128X64,       // SSD1306-compatible (keypad/encoder combo boards): as SSD1306_128X64
     DIY_DISPLAY_ILI9341_240X320,      // SPI TFT (CYD original)
     DIY_DISPLAY_ILI9342_320X240,      // SPI TFT (M5Stack Core2 / CoreS3)
     DIY_DISPLAY_ST7789_240X320,       // SPI TFT (2.4"/2.8", CYD2USB, ES3C28P)
@@ -145,6 +145,8 @@ typedef enum
     DIY_TOUCH_CST816,  // Capacitive, I2C 0x15 (T-Display-S3 touch)
     DIY_TOUCH_TYPE_MAX,
 } DIY_TOUCH_TYPE_e;
+static const char *const diyTouchTypeNames[] = {"None", "XPT2046", "FT6336", "CST816"};
+static_assert(sizeof(diyTouchTypeNames) / sizeof(diyTouchTypeNames[0]) == DIY_TOUCH_TYPE_MAX, "diyTouchTypeNames");
 
 typedef enum
 {
@@ -220,3 +222,6 @@ typedef enum
     DIY_POWER_TBEAM_SUPREME,    // AXP2101 rails for GNSS, LoRa, OLED, SD
     DIY_POWER_TYPE_MAX,
 } DIY_POWER_TYPE_e;
+static const char *const diyPowerTypeNames[] = {"None", "Heltec Vext", "Enable pin high", "M5Stack CoreS3",
+                                                "M5Stack Core2", "T-Beam Supreme"};
+static_assert(sizeof(diyPowerTypeNames) / sizeof(diyPowerTypeNames[0]) == DIY_POWER_TYPE_MAX, "diyPowerTypeNames");

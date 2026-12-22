@@ -75,7 +75,10 @@ export type GnssChipId =
   | 'um960'
   | 'lg580p'
   | 'zed_x20p'
-  | 'allystar_tau1312';
+  | 'allystar_tau1312'
+  | 'mosaic_x5'
+  | 'generic_nmea'
+  | 'auto_detect';
 
 export interface GnssChipDefinition {
   id: GnssChipId;
@@ -107,7 +110,8 @@ export interface GnssChipDefinition {
   costRangeUSD?: string;
   pros?: string[];
   cons?: string[];
-  // DIY firmware: value of the diyGnssType setting (Firmware/RTK_Everywhere/DIY.h) and how it is driven
+  // DIY firmware: value of the diyGnssType setting (DIY_GNSS_TYPE_e in
+  // Firmware/libraries/DiyRtkCore/src/DiyTypes.h) and how it is driven
   firmwareGnssType?: number;
   firmwareSupport?: 'full' | 'generic' | 'none';
 }
@@ -216,6 +220,31 @@ export interface DefaultCommsConfig {
   allowInFieldProtocolSwitching: boolean;
 }
 
+// External tilt IMUs the firmware drives (DIY_IMU_TYPE_e, see src/data/firmware.ts)
+export type ExternalImuId =
+  | 'none'
+  | 'im19'
+  | 'hipnuc'
+  | 'witmotion'
+  | 'bno085'
+  | 'yesense'
+  | 'ism330dhcx'
+  | 'lsm6dsv16x'
+  | 'icm42688'
+  | 'icm20948'
+  | 'bno085_i2c'
+  | 'mpu6050';
+
+// Firmware DIY Hardware settings (tools/diy_settings.py). Keys are the setting names without the
+// diyPin / diy prefix (gnssTx, dispCs, loraCs, btn0 ... / displayType, touchType, loraType, btnFunc0 ...).
+// Pre-filled from the board profile (FIRMWARE_BOARDS, tools/boards.json) when a board is selected;
+// the Studio-generated user_config.h writes them as DIY_PIN_<KEY> / DIY_HW_<KEY>.
+export interface FirmwareHwConfig {
+  boardId: string; // FIRMWARE_BOARDS id the defaults came from
+  pins: Record<string, number>;
+  hw: Record<string, number | boolean>;
+}
+
 export interface SystemConfiguration {
   boardId: string;
   gnssId: GnssChipId;
@@ -237,7 +266,8 @@ export interface SystemConfiguration {
   tilt: {
     enabled: boolean;
     useOnboardImu: boolean;
-    externalImuType: 'none' | 'im19' | 'icm20948' | 'bno085' | 'hipnuc' | 'witmotion' | 'yesense' | 'ism330dhcx' | 'lsm6dsv16x' | 'icm42688';
+    // Firmware numbers (DIY_IMU_TYPE_e): src/data/firmware.ts IMU_ID_TO_FIRMWARE
+    externalImuType: ExternalImuId;
     poleHeightMeters: number;
     leverArmX: number;
     leverArmY: number;
@@ -271,6 +301,8 @@ export interface SystemConfiguration {
   switches?: SwitchItemConfig[];
   // Status LEDs & LED Strips
   leds?: LedItemConfig[];
+  // Firmware DIY Hardware settings (display / touch / LoRa / power / pins), see FirmwareHwConfig
+  firmwareHw?: FirmwareHwConfig;
   features: {
     enableTouchUI: boolean;
     enableWebServer: boolean;
@@ -350,7 +382,8 @@ export type LedFunction =
   | 'base_caster_status'
   | 'sd_logging'
   | 'wifi_status'
-  | 'custom';
+  | 'custom'
+  | 'tilt_status';
 
 export type LedBlinkPattern = 'solid' | 'slow_blink' | 'fast_blink' | 'pulse_heartbeat' | 'off';
 

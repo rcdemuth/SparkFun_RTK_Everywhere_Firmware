@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Compass, Navigation, Radio, Check, Sparkles, Sliders, Info, ShieldCheck, Terminal } from 'lucide-react';
 import { GnssChipDefinition, GnssChipId, SystemConfiguration } from '../types/config';
 import { GNSS_MODULES } from '../data/gnssModules';
+import { EXTERNAL_IMU_OPTIONS, FW_GNSS_TYPES, IMU_ID_TO_FW } from '../data/firmware';
 
 interface Props {
   selectedGnss: GnssChipDefinition;
@@ -42,6 +43,9 @@ export const GnssTiltSelector: React.FC<Props> = ({
   const poleH = config.tilt.poleHeightMeters;
   const rad = (simulatedAngle * Math.PI) / 180;
   const uncompensatedOffsetMeters = poleH * Math.sin(rad);
+  // The firmware runs a receiver's own tilt engine only on the UM981S (DIY_IMU_GNSS_INTERNAL);
+  // every other receiver uses an external IMU fused on the MCU.
+  const firmwareInternalTilt = selectedGnss.hasOnboardIMU && selectedGnss.id === 'um981';
 
   return (
     <div className="space-y-6">
@@ -94,6 +98,14 @@ export const GnssTiltSelector: React.FC<Props> = ({
 
               <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-800/80 text-slate-400">
                 <span className="font-mono text-cyan-300">{gnss.baudRate} baud</span>
+                {gnss.firmwareGnssType !== undefined && (
+                  <span
+                    className="font-mono text-[10px] text-slate-500"
+                    title={`diyGnssType ${gnss.firmwareGnssType}: ${FW_GNSS_TYPES[gnss.firmwareGnssType]?.label ?? ''}`}
+                  >
+                    FW #{gnss.firmwareGnssType}
+                  </span>
+                )}
                 {isSelected && (
                   <span className="text-emerald-400 font-semibold flex items-center gap-1 text-[11px]">
                     <Check className="w-3.5 h-3.5" /> Active
@@ -130,11 +142,13 @@ export const GnssTiltSelector: React.FC<Props> = ({
                 )}
               </div>
               <p className="text-xs text-slate-400">
-                {selectedGnss.hasOnboardIMU
+                {firmwareInternalTilt
                   ? `Utilizes ${selectedGnss.name}'s internal 6-axis MEMS IMU for real-time survey pole angle correction up to 60°`
+                  : selectedGnss.hasOnboardIMU
+                  ? `The DIY firmware does not use ${selectedGnss.name}'s internal IMU for pole tilt: add an external IMU, fused with RTK in a 12-state EKF on the MCU`
                   : 'Needs an external IMU: the DIY firmware fuses it with RTK in a 12-state EKF on the ESP32 (rock-to-align heading, dual-antenna heading when available)'}
               </p>
-              {!selectedGnss.hasOnboardIMU && (
+              {!firmwareInternalTilt && (
                 <select
                   value={config.tilt.externalImuType}
                   onChange={(e) =>
@@ -145,15 +159,13 @@ export const GnssTiltSelector: React.FC<Props> = ({
                   }
                   className="mt-2 text-xs bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200"
                 >
-                  <option value="none">No IMU</option>
-                  <option value="im19">FMI IM19 (UART, $199.95)</option>
-                  <option value="hipnuc">Hipnuc CH040 / HI12 (UART, quote needed)</option>
-                  <option value="witmotion">WitMotion HWT901B (UART, ~$62)</option>
-                  <option value="ism330dhcx">ST ISM330DHCX (I2C, Adafruit 4502 $19.95)</option>
-                  <option value="lsm6dsv16x">ST LSM6DSV16X (I2C)</option>
-                  <option value="icm42688">TDK ICM-42688-P (I2C)</option>
-                  <option value="yesense">Yesense YIS130 (UART, experimental)</option>
-                  <option value="bno085">BNO085 / BNO086 UART-RVC (bubble level grade)</option>
+                  {/* diyImuType numbers (DIY_IMU_TYPE_e); 2 = receiver internal tilt is the UM981S card */}
+                  {EXTERNAL_IMU_OPTIONS.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {IMU_ID_TO_FW[o.id]} - {o.label}
+                      {o.note ? ` (${o.note})` : ''}
+                    </option>
+                  ))}
                 </select>
               )}
             </div>

@@ -38,6 +38,14 @@ import {
   LedItemConfig,
 } from '../types/config';
 import { RESISTOR_GUIDELINES } from '../data/accessories';
+import {
+  ADDON_SCREEN_TO_FW,
+  FW_DISPLAY_KIND,
+  FW_DISPLAY_TYPES,
+  FW_TOUCH_TYPES,
+  getFirmwareBoard,
+  optionLabel,
+} from '../data/firmware';
 
 interface Props {
   selectedBoard: BoardDefinition;
@@ -60,8 +68,26 @@ export const MultiDisplaySimulator: React.FC<Props> = ({
   config,
   onChangeConfig,
 }) => {
+  // Firmware display / touch of this configuration (DiyTypes.h numbers): Firmware DIY Hardware choice,
+  // else the add-on screen card, else the board profile
+  const fwBoard = getFirmwareBoard(selectedBoard.id);
+  const fwHw = config.firmwareHw && fwBoard && config.firmwareHw.boardId === fwBoard.id ? config.firmwareHw.hw : undefined;
+  const firmwareDisplay = Number(
+    fwHw?.displayType ??
+      (config.addons.screen.enabled ? ADDON_SCREEN_TO_FW[config.addons.screen.type] : fwBoard?.hw.displayType ?? 0)
+  );
+  const firmwareTouch = Number(fwHw?.touchType ?? fwBoard?.hw.touchType ?? 0);
+
   // Screen selector
   const [activeScreen, setActiveScreen] = useState<SimulatedScreenType>(() => {
+    // Simulator screen closest to the firmware display type
+    const kind = FW_DISPLAY_KIND[firmwareDisplay] ?? 'none';
+    if (kind === 'lcd_i2c' || kind === 'lcd_parallel') return 'lcd1602';
+    if (kind === 'oled_i2c') return 'oled_128x64';
+    if (kind === 'epaper_spi') return 'epaper_ssd1680';
+    if (firmwareDisplay === 14) return 'tft_18_color'; // ST7735S 128x160
+    if (firmwareDisplay === 9) return 'm5stack_core'; // ILI9342C (M5Stack)
+    if (kind === 'tft_spi' || kind === 'tft_parallel') return 'cyd_touch';
     if (config.addons.screen.type === 'lcd1602_i2c' || config.addons.screen.type === 'lcd1602_parallel') {
       return 'lcd1602';
     }
@@ -293,6 +319,16 @@ export const MultiDisplaySimulator: React.FC<Props> = ({
           </div>
           <p className="text-xs text-slate-400">
             Preview live menus and UI layouts across supported screens (1602 LCD, 128x64 OLED, Color TFT, CYD Touchscreen, E-Paper, and M5Stack) with hardware switch & LED simulation.
+          </p>
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            Firmware display: <span className="font-mono text-amber-300">#{firmwareDisplay}</span>{' '}
+            {optionLabel(FW_DISPLAY_TYPES, firmwareDisplay)}
+            {firmwareTouch > 0 && (
+              <>
+                {' '}
+                • touch <span className="font-mono text-amber-300">#{firmwareTouch}</span> {optionLabel(FW_TOUCH_TYPES, firmwareTouch)}
+              </>
+            )}
           </p>
         </div>
 
@@ -1030,6 +1066,13 @@ export const MultiDisplaySimulator: React.FC<Props> = ({
                 } else if (led.function === 'power_battery') {
                   isLit = true;
                   glowColor = 'bg-amber-400 shadow-amber-400/80';
+                } else if (led.function === 'tilt_status') {
+                  isLit = config.tilt.enabled;
+                  glowColor = 'bg-emerald-400 shadow-emerald-400/80';
+                } else if (led.function === 'custom') {
+                  isLit = true;
+                  isBlinking = true; // firmware heartbeat
+                  glowColor = 'bg-slate-200 shadow-slate-200/80';
                 }
 
                 return (

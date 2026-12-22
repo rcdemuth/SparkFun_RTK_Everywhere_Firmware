@@ -6,15 +6,51 @@ import {
   LedItemConfig,
 } from '../types/config';
 import { resolveAllPinConflicts } from './pinAllocator';
+import {
+  ADDON_SCREEN_TO_FW,
+  FIRMWARE_TIER_LABEL,
+  FW_DISPLAY_KIND,
+  FW_GNSS_TYPES,
+  FW_HW_SETTINGS,
+  FW_IMU_INTERNAL,
+  FW_IMU_TYPES,
+  FW_PIN_SETTINGS,
+  IMU_ID_TO_FW,
+  LED_FUNCTION_TO_FW,
+  LITE_AT_PIN_NAMES,
+  LORA_CHIP_TO_FW,
+  STRIP_PROTOCOL_TO_FW,
+  SWITCH_FUNCTION_TO_FW,
+  buildCommandFor,
+  getFirmwareBoard,
+  macroKey,
+  managedPinKeys,
+  optionLabel,
+} from '../data/firmware';
 
 export function generateBoardConfigJson(
   config: SystemConfiguration,
   board: BoardDefinition,
   gnss: GnssChipDefinition
 ): string {
+  const fwBoard = getFirmwareBoard(board.id);
+  const fwSettings = computeFirmwareSettings(config, board, gnss);
   const jsonOutput = {
     schema_version: '2.1.0',
     generated_at: new Date().toISOString(),
+    // Firmware build for this board (tools/boards.json): tier, build target and the DiyTypes.h numbers
+    firmware: {
+      tier: fwSettings.tier,
+      tier_name: FIRMWARE_TIER_LABEL[fwSettings.tier],
+      target: fwSettings.target,
+      build_command: fwBoard ? buildCommandFor(fwBoard) : `tools/build.sh ${board.id}`,
+      diy_gnss_type: fwSettings.gnssType,
+      diy_imu_type: fwSettings.imuType,
+      display_type: fwSettings.hw.displayType ?? 0,
+      touch_type: fwSettings.hw.touchType ?? 0,
+      lora_type: fwSettings.hw.loraType ?? 0,
+      power_type: fwSettings.hw.powerType ?? 0,
+    },
     hardware: {
       board: {
         id: board.id,
@@ -655,9 +691,9 @@ export function estimateMemoryBudget(
     status = 'warning';
   }
 
-  if (board.family === 'rp2040' && (config.btMode !== 'wifi_only' || config.features.enableWebServer)) {
+  if (board.family === 'rp2040' && !board.hasWiFi && !board.hasBLE && (config.btMode !== 'wifi_only' || config.features.enableWebServer)) {
     issues.push(
-      'Raspberry Pi Pico RP2040 has no native wireless radios. Use external ESP-AT or USB CDC serial bridge.'
+      'Raspberry Pi Pico RP2040 has no native wireless radios. Use an external Bluetooth module (RTK Lite PinBtTx / PinBtRx) or USB CDC.'
     );
   }
 
@@ -675,43 +711,347 @@ export function estimateMemoryBudget(
 
 // -------------------------------------------------------------
 // Firmware user_config.h (DIY builder fork)
-// Only the macros the RTK Everywhere DIY firmware reads (Firmware/RTK_Everywhere/Board_Profiles.h,
-// settings.h). The cloud compiler sends this file; the long header above is a design sheet.
+// Only the macros the RTK Everywhere DIY firmware reads (Firmware/RTK_Everywhere/Board_Profiles.h):
+// DIY_PIN_<KEY> / DIY_HW_<KEY> override the board profile defaults (tools/boards.json), and
+// DIY_GNSS_TYPE_DEFAULT / DIY_IMU_TYPE_DEFAULT pick the receiver and IMU. Numbers: DiyTypes.h.
+// The cloud compiler sends this file; the long header above is a design sheet.
 // -------------------------------------------------------------
-const IMU_TO_FIRMWARE: Record<string, number> = {
-  none: 0, im19: 1, hipnuc: 3, witmotion: 4, bno085: 5, yesense: 6, ism330dhcx: 7, lsm6dsv16x: 8, icm42688: 9, icm20948: 0,
+
+// Always written (the Studio's core pins, as in earlier Studio versions)
+const CORE_PIN_KEYS = ['gnssTx', 'gnssRx', 'gnssReset', 'gnssPps', 'i2cSda', 'i2cScl', 'statusLed', 'sdCs'];
+// Display / touch / LoRa / power / button / LED / strip choices: always written for RTK Everywhere boards
+const CHOICE_HW_KEYS = [
+  'displayType',
+  'touchType',
+  'loraType',
+  'powerType',
+  'btnFunc0',
+  'btnFunc1',
+  'btnFunc2',
+  'btnFunc3',
+  'ledFunc0',
+  'ledFunc1',
+  'ledFunc2',
+  'ledFunc3',
+  'ledActiveLowMask',
+  'stripType',
+  'stripCount',
+];
+
+export interface FirmwareSettings {
+  tier: 'full' | 'lite';
+  target: string;
+  boardMacro: string;
+  gnssType: number;
+  imuType: number;
+  pins: Record<string, number>; // effective DIY pin settings
+  hw: Record<string, number | boolean>; // effective DIY hardware settings
+  defaultPins: Record<string, number>; // board profile
+  defaultHw: Record<string, number | boolean>;
+  notes: string[];
+}
+
+const parseI2cAddr = (a: string | undefined): number => {
+  const v = a ? parseInt(a, a.trim().toLowerCase().startsWith('0x') ? 16 : 10) : NaN;
+  return Number.isFinite(v) ? v : 0;
 };
+
+/** Studio configuration -> RTK Everywhere DIY settings (diyPin* / diy* hardware), on top of the board profile. */
+export function computeFirmwareSettings(
+  config: SystemConfiguration,
+  board: BoardDefinition,
+  gnss: GnssChipDefinition
+): FirmwareSettings {
+  const fw = getFirmwareBoard(board.id);
+  const resolved = resolveAllPinConflicts(config, board);
+  const notes: string[] = [];
+  const defaultPins: Record<string, number> = { ...(fw?.pins ?? {}) };
+  const defaultHw: Record<string, number | boolean> = { ...(fw?.hw ?? {}) };
+  // Firmware Hardware edits of this board (config.firmwareHw), on top of the profile
+  const fwHw = config.firmwareHw && fw && config.firmwareHw.boardId === fw.id ? config.firmwareHw : undefined;
+  const pins: Record<string, number> = { ...defaultPins, ...(fwHw?.pins ?? {}) };
+  const hw: Record<string, number | boolean> = { ...defaultHw, ...(fwHw?.hw ?? {}) };
+  const tier = fw?.tier ?? 'full';
+
+  // 1. Core pins (pin matrix)
+  const p = resolved.pins;
+  Object.assign(pins, {
+    gnssTx: p.gnssTx,
+    gnssRx: p.gnssRx,
+    gnssReset: p.gnssReset ?? -1,
+    gnssPps: p.gnssPps ?? -1,
+    i2cSda: p.i2cSda ?? -1,
+    i2cScl: p.i2cScl ?? -1,
+    statusLed: p.statusLed ?? -1,
+    sdCs: p.sdCs ?? -1,
+  });
+  if (p.loraCs !== undefined && (p.loraCs >= 0 || (defaultPins.loraCs ?? -1) >= 0)) pins.loraCs = p.loraCs;
+
+  // 2. microSD (onboard slot or add-on module)
+  const sd = resolved.addons.sd;
+  if (sd.enabled && tier === 'lite') {
+    notes.push('RTK Lite has no microSD logging: the SD settings are ignored.');
+  } else if (sd.enabled && sd.mode === 'spi') {
+    Object.assign(pins, { sdCs: sd.pins.cs, spiSck: sd.pins.sck, spiMosi: sd.pins.mosi, spiMiso: sd.pins.miso });
+  } else if (sd.enabled) {
+    notes.push(`microSD mode ${sd.mode} is not supported by the DIY firmware (SPI only); SD pins left at the board defaults.`);
+  }
+
+  // 3. Add-on display (the firmware drives one display; the add-on replaces the board's own)
+  const scr = resolved.addons.screen;
+  if (scr.enabled && scr.type !== 'none') {
+    if (!fwHw || fwHw.hw.displayType === undefined) hw.displayType = ADDON_SCREEN_TO_FW[scr.type];
+    const kind = FW_DISPLAY_KIND[Number(hw.displayType)] ?? 'none';
+    if (kind === 'tft_spi' || kind === 'epaper_spi') {
+      Object.assign(pins, { dispCs: scr.pins.cs, dispDc: scr.pins.dc, dispRst: scr.pins.rst });
+      if (kind === 'tft_spi') pins.dispBl = scr.pins.blk;
+      else pins.dispBusy = scr.pins.busy;
+    } else if (kind === 'lcd_parallel') {
+      Object.assign(pins, {
+        dispCs: scr.pins.lcdEn ?? -1, // EN
+        dispDc: scr.pins.lcdRs ?? -1, // RS
+        lcdD4: scr.pins.lcdD4 ?? -1,
+        lcdD5: scr.pins.lcdD5 ?? -1,
+        lcdD6: scr.pins.lcdD6 ?? -1,
+        lcdD7: scr.pins.lcdD7 ?? -1,
+      });
+    } else if (kind === 'oled_i2c' || kind === 'lcd_i2c') {
+      if (!fwHw || fwHw.hw.displayI2cAddr === undefined) hw.displayI2cAddr = parseI2cAddr(scr.i2cAddress);
+      if (Number(hw.displayI2cBus ?? 0) === 0 && (pins.i2cSda ?? -1) < 0)
+        notes.push('The I2C display is on the main I2C bus, but no I2C SDA / SCL pins are set (pin matrix).');
+    }
+    if (scr.type.includes('ec11') && scr.pins.ec11A >= 0) {
+      Object.assign(pins, { encA: scr.pins.ec11A, encB: scr.pins.ec11B, encBtn: scr.pins.ec11Btn });
+    }
+  }
+
+  // 4. External LoRa module (replaces the board's radio)
+  const lora = resolved.addons.lora;
+  if (lora.enabled) {
+    if (!fwHw || fwHw.hw.loraType === undefined) hw.loraType = LORA_CHIP_TO_FW[lora.chip];
+    if (lora.chip.includes('uart')) {
+      Object.assign(pins, { loraTx: lora.pins.tx, loraRx: lora.pins.rx });
+      if (lora.chip.startsWith('ebyte')) Object.assign(pins, { loraM0: lora.pins.m0, loraM1: lora.pins.m1 });
+    } else {
+      Object.assign(pins, { loraCs: lora.pins.cs, loraRst: lora.pins.rst, loraDio1: lora.pins.dio1, loraBusy: lora.pins.busy });
+    }
+  }
+  if (Number(hw.loraType ?? 0) > 0)
+    notes.push(
+      `LoRa frequency ${lora.frequencyMhz} MHz / ${lora.powerDbm} dBm are run-time settings (diyLoraFreqMhz, diyLoraPowerDbm): set them in Web Config after checking your region's limits.`
+    );
+
+  // 5. Buttons: the first four switches are firmware buttons 1-4
+  const switches = resolved.switches || [];
+  for (let i = 0; i < 4; i++) {
+    const sw = switches[i];
+    pins[`btn${i}`] = sw ? sw.gpio1 : -1;
+    hw[`btnFunc${i}`] = sw ? SWITCH_FUNCTION_TO_FW[sw.function] ?? 0 : 0;
+  }
+  if (switches.length > 4)
+    notes.push(`The firmware has 4 button inputs: ${switches.slice(4).map((s) => s.label).join(', ')} not written.`);
+  switches.slice(0, 4).forEach((sw) => {
+    if (sw.poleType !== 'spst') notes.push(`${sw.label}: only the first contact (GPIO ${sw.gpio1}) is a firmware button input.`);
+  });
+
+  // 6. LEDs: the first four discrete LEDs are firmware LEDs 1-4; the first addressable strip is the strip
+  const leds = resolved.leds || [];
+  const discrete = leds.filter((l) => l.type !== 'addressable_strip');
+  let mask = 0;
+  for (let i = 0; i < 4; i++) {
+    const led = discrete[i];
+    pins[`led${i}`] = led ? led.pin : -1;
+    hw[`ledFunc${i}`] = led ? LED_FUNCTION_TO_FW[led.function] ?? 0 : 0;
+    if (led && !led.activeHigh) mask |= 1 << i;
+  }
+  hw.ledActiveLowMask = mask;
+  if (discrete.length > 4)
+    notes.push(`The firmware has 4 LED outputs: ${discrete.slice(4).map((l) => l.label).join(', ')} not written.`);
+  discrete.slice(0, 4).forEach((l) => {
+    if (l.type === 'rgb_discrete') notes.push(`${l.label}: RGB LED driven as one LED on its red pin (GPIO ${l.pin}).`);
+  });
+  const strip = leds.find((l) => l.type === 'addressable_strip');
+  hw.stripType = strip ? STRIP_PROTOCOL_TO_FW[strip.stripProtocol ?? 'ws2812b'] : 0;
+  hw.stripCount = strip ? strip.stripPixelCount ?? 8 : 0;
+  pins.stripData = strip ? strip.pin : -1;
+  if (strip?.stripProtocol === 'apa102' && (pins.stripClk ?? -1) < 0)
+    notes.push('APA102 strips need a clock pin: set "Strip clock" in Firmware Hardware.');
+  const strips = leds.filter((l) => l.type === 'addressable_strip');
+  if (strips.length > 1) notes.push(`One addressable strip is supported: ${strips.slice(1).map((l) => l.label).join(', ')} not written.`);
+
+  // 7. Receiver and IMU
+  let imuType = 0;
+  if (config.tilt.enabled) {
+    if (gnss.hasOnboardIMU && config.tilt.useOnboardImu && gnss.id === 'um981') imuType = FW_IMU_INTERNAL; // UM981S
+    else imuType = IMU_ID_TO_FW[config.tilt.externalImuType] ?? 0;
+    if (imuType === 0)
+      notes.push(`Tilt is on but no IMU the firmware can use is selected (${gnss.name}: choose an external IMU).`);
+  }
+  if (tier === 'lite' && imuType === 1) notes.push('RTK Lite has no FMI IM19 driver (use RTK Everywhere or another IMU).');
+
+  const id = fw?.id ?? board.id;
+  return {
+    tier,
+    target: fw?.target ?? board.id,
+    boardMacro: 'BOARD_ID_' + id.toUpperCase().replace(/[^A-Z0-9]/g, '_'),
+    gnssType: gnss.firmwareGnssType ?? 11,
+    imuType,
+    pins,
+    hw,
+    defaultPins,
+    defaultHw,
+    notes,
+  };
+}
+
+const fmtHw = (key: string, v: number | boolean): string => {
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  const kind = FW_HW_SETTINGS.find((s) => s.key === key)?.kind;
+  if (kind === 'float') return Number.isInteger(v) ? v.toFixed(1) : String(v);
+  return String(Math.round(v));
+};
+
+const hwComment = (key: string, v: number | boolean): string => {
+  const s = FW_HW_SETTINGS.find((x) => x.key === key);
+  if (!s) return '';
+  return s.options ? `${s.label}: ${optionLabel(s.options, v)}` : s.label;
+};
+
+/** user_config.h lines: DIY_PIN_* for every pin the Studio sets, DIY_HW_* for the hardware choices. */
+function userConfigMacros(f: FirmwareSettings): string[] {
+  const out: string[] = [];
+  const managed = managedPinKeys(f.tier);
+  out.push('// ---- Pins (GPIO numbers, -1 = not connected) ----');
+  for (const s of FW_PIN_SETTINGS) {
+    const v = f.pins[s.key];
+    if (v === undefined) continue;
+    if (f.tier === 'lite' && s.key === 'button') continue; // RTK Lite's first button is button 1 below
+    const def = f.defaultPins[s.key] ?? -1;
+    const write = CORE_PIN_KEYS.includes(s.key) || (managed.has(s.key) ? v >= 0 || def >= 0 : v !== def);
+    if (write) out.push(`#define DIY_PIN_${macroKey(s.key)} ${v} // ${s.label}`);
+  }
+  out.push('// ---- Display, touch, LoRa, power, buttons, LEDs, strip (DiyTypes.h numbers) ----');
+  for (const s of FW_HW_SETTINGS) {
+    const def = f.defaultHw[s.key] ?? s.fallback;
+    const always = f.tier === 'full' && CHOICE_HW_KEYS.includes(s.key);
+    const v = f.hw[s.key] ?? (always ? def : undefined);
+    if (v === undefined) continue;
+    if (always || v !== def) out.push(`#define DIY_HW_${macroKey(s.key)} ${fmtHw(s.key, v)} // ${hwComment(s.key, v)}`);
+  }
+  return out;
+}
+
+/**
+ * RTK Lite set-up as AT commands (docs/RTK_LITE.md). Send $$$ after 1 s of silence on USB or Bluetooth,
+ * then these lines. Setting names: Firmware/RTK_Lite/LiteSettings.cpp.
+ */
+export function generateLiteAtCommands(
+  config: SystemConfiguration,
+  board: BoardDefinition,
+  gnss: GnssChipDefinition
+): string[] {
+  const f = computeFirmwareSettings(config, board, gnss);
+  const fw = getFirmwareBoard(board.id);
+  // Reference values: the RTK Lite board profile, else the Studio's board defaults (only changes are sent)
+  const d = board.defaultPins;
+  const lite: Record<string, number | undefined> = {
+    gnssReset: d.gnssReset,
+    gnssPps: d.gnssPps,
+    i2cSda: d.i2cSda,
+    i2cScl: d.i2cScl,
+    sdCs: d.sdCs,
+    loraCs: d.loraCs,
+    statusLed: d.ledStatus,
+    ...(fw?.pins ?? {}),
+  };
+  const out: string[] = [];
+  const at = (name: string, v: number | string | boolean) =>
+    out.push(`AT-${name}=${typeof v === 'boolean' ? (v ? 1 : 0) : v}`);
+
+  at('GnssType', f.gnssType);
+  if (f.hw.gnssUart !== undefined) at('GnssUart', f.hw.gnssUart);
+  at('GnssMode', config.deviceRole === 'base' ? 1 : 0);
+
+  // Pins: RTK Lite names; buttons / LEDs from the Studio lists (button, button2, status LED, NeoPixel)
+  const pins: Record<string, number> = { ...f.pins };
+  const sws = (resolveAllPinConflicts(config, board).switches || []).slice(0, 2);
+  pins.button = sws[0]?.gpio1 ?? -1;
+  pins.button2 = sws[1]?.gpio1 ?? -1;
+  const leds = resolveAllPinConflicts(config, board).leds || [];
+  const firstLed = leds.find((l) => l.type !== 'addressable_strip');
+  if (firstLed) pins.statusLed = firstLed.pin;
+  pins.rgbLed = f.pins.stripData ?? -1;
+  for (const [key, name] of Object.entries(LITE_AT_PIN_NAMES)) {
+    const v = pins[key];
+    if (v === undefined) continue;
+    if (key === 'gnssTx' || key === 'gnssRx' || v !== (lite[key] ?? -1)) at(name, v);
+  }
+  if (sws[0]) at('ButtonFunction', SWITCH_FUNCTION_TO_FW[sws[0].function]);
+  if (sws[1]) at('Button2Function', SWITCH_FUNCTION_TO_FW[sws[1].function]);
+  if (firstLed) {
+    at('LedFunction', LED_FUNCTION_TO_FW[firstLed.function]);
+    at('StatusLedActiveLow', !firstLed.activeHigh);
+  } else if (config.firmwareHw?.hw.statusLedActiveLow !== undefined) {
+    at('StatusLedActiveLow', Boolean(config.firmwareHw.hw.statusLedActiveLow));
+  }
+  if (config.firmwareHw?.hw.batteryDividerRatio !== undefined) at('BatteryDividerRatio', f.hw.batteryDividerRatio);
+
+  // Tilt
+  at('ImuType', f.imuType);
+  at('EnableTilt', config.tilt.enabled && f.imuType > 0);
+  if (config.tilt.enabled && f.imuType > 0) {
+    at('AntennaHeight', Math.round(config.tilt.poleHeightMeters * 1000));
+    at('TiltMaxDeg', config.tilt.maxTiltAngleDeg);
+  }
+
+  // Display / LoRa: only what the Studio chose (RTK Lite keeps its own board defaults otherwise)
+  if (f.hw.displayType !== undefined && (config.addons.screen.enabled || config.firmwareHw?.hw.displayType !== undefined)) {
+    at('DisplayType', f.hw.displayType);
+    if (f.hw.displayRotation !== undefined) at('DisplayRotation', f.hw.displayRotation);
+    if (Number(f.hw.displayI2cAddr ?? 0) > 0) at('DisplayAddress', f.hw.displayI2cAddr);
+  }
+  if (Number(f.hw.loraType ?? 0) > 0) {
+    at('LoraType', f.hw.loraType);
+    at('LoraFreq', config.addons.lora.frequencyMhz);
+    at('LoraPower', config.addons.lora.powerDbm);
+    if (Number(f.hw.loraTcxoV ?? 0) > 0) at('LoraTcxo', f.hw.loraTcxoV);
+  }
+
+  // Phone link: 0 off, 1 BLE, 2 SPP (or external module), 3 BLE + SPP
+  at('BtMode', { ble_only: 1, classic_spp: 2, ble_and_spp: 3, wifi_only: 0 }[config.btMode]);
+  out.push('AT-Save', 'AT-Reboot');
+  return out;
+}
 
 export function generateFirmwareUserConfig(
   config: SystemConfiguration,
   board: BoardDefinition,
   gnss: GnssChipDefinition
 ): string {
-  const resolved = resolveAllPinConflicts(config, board);
-  const p = resolved.pins;
-  const boardMacro = 'BOARD_ID_' + board.id.toUpperCase().replace(/[^A-Z0-9]/g, '_');
-  let imuType = 0;
-  if (config.tilt.enabled) {
-    if (gnss.hasOnboardIMU && config.tilt.useOnboardImu && gnss.id === 'um981') imuType = 2; // UM981S internal tilt
-    else imuType = IMU_TO_FIRMWARE[config.tilt.externalImuType] ?? 0;
+  const f = computeFirmwareSettings(config, board, gnss);
+  const lines: string[] = [];
+  const isLite = f.tier === 'lite';
+  lines.push(`// user_config.h for the ${isLite ? 'RTK Lite' : 'RTK Everywhere DIY'} firmware`);
+  lines.push(`// Board: ${board.name} (firmware target ${f.target}, ${FIRMWARE_TIER_LABEL[f.tier]})`);
+  lines.push(`// GNSS:  ${gnss.name} (diyGnssType ${f.gnssType}, ${gnss.firmwareSupport ?? 'generic'} driver)`);
+  lines.push(`// Generated by the RTK Firmware Studio ${new Date().toISOString()}`);
+  if (isLite) {
+    lines.push('//');
+    lines.push('// RTK Lite does not read this file: it is configured at run time with AT commands');
+    lines.push('// (docs/RTK_LITE.md). The same DIY_* values are listed below for reference. To apply them,');
+    lines.push('// open the USB serial port or the "RTK Lite XXXX" Bluetooth link, wait 1 s, type $$$ and send:');
+    generateLiteAtCommands(config, board, gnss).forEach((l) => lines.push(`//   ${l}`));
+  } else {
+    lines.push('// Every value below is only a default: it can be changed later in Web Config > DIY Hardware.');
   }
-  const gnssType = gnss.firmwareGnssType ?? 11;
-  return `// user_config.h for the RTK Everywhere DIY firmware
-// Board: ${board.name}
-// GNSS:  ${gnss.name} (diyGnssType ${gnssType}, ${gnss.firmwareSupport ?? 'generic'} driver)
-// Generated by the RTK Firmware Studio ${new Date().toISOString()}
-// Every value below is only a default: it can be changed later in Web Config > DIY Hardware.
-#pragma once
-#define ${boardMacro} 1
-#define DIY_PIN_GNSS_TX ${p.gnssTx}
-#define DIY_PIN_GNSS_RX ${p.gnssRx}
-#define DIY_PIN_GNSS_RESET ${p.gnssReset ?? -1}
-#define DIY_PIN_GNSS_PPS ${p.gnssPps ?? -1}
-#define DIY_PIN_I2C_SDA ${p.i2cSda ?? -1}
-#define DIY_PIN_I2C_SCL ${p.i2cScl ?? -1}
-#define DIY_PIN_STATUS_LED ${p.statusLed ?? -1}
-#define DIY_PIN_SD_CS ${p.sdCs ?? -1}
-#define DIY_GNSS_TYPE_DEFAULT ${gnssType}
-#define DIY_IMU_TYPE_DEFAULT ${imuType}
-`;
+  lines.push('#pragma once');
+  lines.push(`#define ${f.boardMacro} 1`);
+  lines.push(`#define DIY_GNSS_TYPE_DEFAULT ${f.gnssType} // ${optionLabel(FW_GNSS_TYPES, f.gnssType)}`);
+  lines.push(`#define DIY_IMU_TYPE_DEFAULT ${f.imuType} // ${optionLabel(FW_IMU_TYPES, f.imuType)}`);
+  lines.push(...userConfigMacros(f));
+  if (f.notes.length) {
+    lines.push('// ---- Notes ----');
+    f.notes.forEach((n) => lines.push(`// ${n}`));
+  }
+  return lines.join('\n') + '\n';
 }
