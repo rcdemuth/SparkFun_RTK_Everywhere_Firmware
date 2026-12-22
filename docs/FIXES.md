@@ -37,6 +37,7 @@ Every error found in the review, what it broke, and what was changed. "Before" i
 | F25 | Studio | The ICM-20948 wrote IMU type 0 ("none"); the four demo switches and LEDs sat on CYD pins 12, 13, 14, 21, 32, 39 (TFT, touch, backlight); `FIRMWARE_UNSUPPORTED` told users that nine boards could not run the firmware. | Wrong generated configuration; misleading UI. | Firmware enums in `src/data/firmware.ts`, board pre-fill from `tools/boards.json`, demo items removed, every board marked with its firmware tier. |
 | F26 | Build tools | Two `tools/build.sh` runs at once both regenerated `AP-Config/index.html`; one read it while the other was writing it. | Generator crash on a half-written file. | Generated files are written atomically and only when they change. |
 | F27 | Version | `3.51` (MINOR = 10 x upstream minor + fork release) was hard to read next to SparkFun's numbers. | Confusing. | Robert's scheme: SparkFun's number plus `u` (3.5u; 3.5.1u for a DIY-only update). The OTA comparison treats `3.5u` as newer than `3.5` (FIRMWARE_UPDATES.md). |
+| F28 | Firmware (Web Config) | The settings sent to the browser are built with `strcat` into a fixed `AP_CONFIG_SETTING_SIZE` buffer (20,000 bytes) with no bounds check. The second round adds about 140 `diy*` settings (about 4 KB). | A full SD card file list plus the DIY settings could overrun the buffer. | Raised to 26,000 bytes (allocated only while Web Config runs, in PSRAM where present). |
 
 Checked and found correct, no change:
 
