@@ -101,7 +101,7 @@
 #ifndef DIY_STATUS_LED_ACTIVE_LOW
 #define DIY_STATUS_LED_ACTIVE_LOW 0
 #endif
-#elif defined(BOARD_ESP32_DEVKITC) || defined(BOARD_ESP32_WROOM_32_DEVKIT) || defined(BOARD_GENERIC_ESP32_DEVKIT) || defined(BOARD_ID_ESP32_DEVKITC)
+#elif defined(BOARD_ESP32_DEVKITC) || defined(BOARD_ESP32_WROOM_32_DEVKIT) || defined(BOARD_GENERIC_ESP32_DEVKIT) || defined(BOARD_ID_ESP32_DEVKITC) || defined(BOARD_ID_ESP32_WROOM_32_DEVKIT) || defined(BOARD_ID_GENERIC_ESP32_DEVKIT)
 // Espressif ESP32-DevKitC (WROOM-32E, 4 MB) and 30/38-pin clones [V] Pin plan from the Espressif DevKitC user guide J2/J3 tables. Avoid GPIO 0/2/5/12/15 (strapping) and 6-11 (flash).
 #define DIY_BOARD 1
 #define DIY_BOARD_ID "esp32-devkitc"
@@ -278,7 +278,7 @@
 #ifndef DIY_STATUS_LED_ACTIVE_LOW
 #define DIY_STATUS_LED_ACTIVE_LOW 1
 #endif
-#elif defined(BOARD_ESP32_S3_DEVKITC_1) || defined(BOARD_AI_S3_N16R8) || defined(BOARD_YD_ESP32_S3) || defined(BOARD_ID_ESP32_S3_DEVKITC_1)
+#elif defined(BOARD_ESP32_S3_DEVKITC_1) || defined(BOARD_AI_S3_N16R8) || defined(BOARD_YD_ESP32_S3) || defined(BOARD_ID_ESP32_S3_DEVKITC_1) || defined(BOARD_ID_AI_S3_N16R8)
 // Espressif ESP32-S3-DevKitC-1 N16R8 / N8R8 and YD-ESP32-S3 dual USB-C clones [V] BLE only (no Bluetooth Classic on S3). GPIO35-37 are used by octal PSRAM. On-board RGB LED is addressable (GPIO38 v1.1 / GPIO48 clones); a plain LED on GPIO42 is used for status.
 #define DIY_BOARD 1
 #define DIY_BOARD_ID "esp32-s3-devkitc-1"
@@ -455,7 +455,7 @@
 #ifndef DIY_STATUS_LED_ACTIVE_LOW
 #define DIY_STATUS_LED_ACTIVE_LOW 0
 #endif
-#elif defined(BOARD_HELTEC_WIFI_LORA_32_V3) || defined(BOARD_HELTEC_WIFI_LORA_32) || defined(BOARD_ID_HELTEC_WIFI_LORA_32_V3)
+#elif defined(BOARD_HELTEC_WIFI_LORA_32_V3) || defined(BOARD_HELTEC_WIFI_LORA_32) || defined(BOARD_ID_HELTEC_WIFI_LORA_32_V3) || defined(BOARD_ID_HELTEC_WIFI_LORA_32)
 // Heltec WiFi LoRa 32 V3 (ESP32-S3FN8, SX1262) [V] OLED shares I2C 17/18 and is powered by Vext (GPIO36 low). SX1262 is not driven by this firmware (LoRa here means the SparkFun STM32WL radio).
 #define DIY_BOARD 1
 #define DIY_BOARD_ID "heltec-wifi-lora-32-v3"

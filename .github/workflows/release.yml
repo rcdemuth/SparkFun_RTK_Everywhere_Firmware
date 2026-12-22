@@ -90,11 +90,11 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           RC: ${{ needs.version.outputs.rc }}
         run: |
-          tag="v$VERSION"
+          if [ "${{ github.event_name }}" = "push" ]; then tag="${GITHUB_REF_NAME}"; else tag="v$VERSION"; [ "$RC" = "1" ] && tag="v$VERSION-rc"; fi
           flags=""
           [ "$RC" = "1" ] && flags="--prerelease"
           git rev-parse "$tag" >/dev/null 2>&1 || { git tag "$tag"; git push origin "$tag"; }
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" $flags --title "DIY RTK firmware $tag" --notes-file out/RELEASE_NOTES.md
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" $flags --title "DIY RTK firmware $tag" --notes-file out/RELEASE_NOTES.md --target "$GITHUB_SHA"
           gh release upload "$tag" out/release/* --clobber
       - name: Publish to the firmware-binaries branch (OTA source)
         run: |

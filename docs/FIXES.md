@@ -28,6 +28,9 @@ Every error found in the review, what it broke, and what was changed. "Before" i
 | F16 | Sample config | `Firmware/RTK_Everywhere/board_config.json` put I2C on the GNSS pins (27/22) and GNSS reset on GPIO35, which is input-only. | Would mislead anyone copying it. | Corrected and labelled as reference only. |
 | F17 | Docs | SparkFun's BlueSMiRF v2 hookup guide swaps RX0/TX0 (GPIO1 is TX) and lists SPI pins that are neither broken out nor the core defaults. | Wrong wiring if copied. | Noted in hardware/PINOUTS.md. The profile uses the schematic. |
 | F18 | Docs | The Quectel forum's "HAS" example `$PQTMCFGPPP,W,1,2,...` actually selects B2b PPP. | Wrong PPP service. | Noted in hardware/GNSS_PROTOCOLS.md. The firmware uses upstream's correct mode 2 (E6 HAS). |
+| F19 | Firmware (DIY) | Found by booting in QEMU: on a board with no I2C pins (BlueSMiRF, CYD) `beginI2CTask()` waited forever. The I2C task finished before the start-wait loop saw it running. | Boot hang | The I2C task is not started when DIY I2C pins are unassigned. |
+| F20 | Firmware (DIY) | `beginSystemState()`, the ports menu, the corrections-port lookup, LG290P defaults, mosaic COM handling and `imuReset()` had no branch for the new variant. | "Unknown product variant", "Uncaught platform" and wrong defaults | DIY branches added. |
+| F21 | Release workflow | (new code) The prerelease tag name did not match the pushed tag. | Would create a second tag | `release.yml` uses the pushed tag. |
 
 Checked and found correct, no change:
 

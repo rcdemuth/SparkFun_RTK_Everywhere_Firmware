@@ -6,12 +6,16 @@ import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 board_id = sys.argv[1] if len(sys.argv) > 1 else ""
+requested = board_id
+data = json.load(open(os.path.join(ROOT, "tools", "boards.json")))
+for b in data["boards"]:
+    if board_id in b.get("studioIds", []):
+        board_id = b["id"]  # Studio id -> firmware board id
 lines = [l.rstrip("\n") for l in open(os.path.join(ROOT, "tools", "targets.txt")) if l.strip() and not l.startswith("#")]
 for l in lines:
     if l.split("|")[0] == board_id:
-        print(l)
+        print(requested + l[len(board_id):])  # keep the requested name for the output folder
         sys.exit(0)
-data = json.load(open(os.path.join(ROOT, "tools", "boards.json")))
 board = next((b for b in data["boards"] if b["id"] == board_id), None)
 if board is None:
     why = next((u["reason"] for u in data["unsupported_by_firmware"] if u["id"] == board_id), "unknown board id")
@@ -32,4 +36,4 @@ elif flash >= 8:
     part, size, defines = "RTKEverywhere_8MB", 4055040, f"{macro} {small}"
 else:
     part, size, defines = "RTKEverywhere_4MB", 3866624, f"{macro} {small}"
-print(f"{board_id}|{fqbn}|{part}|{size}|{defines}|{board['name']}")
+print(f"{requested}|{fqbn}|{part}|{size}|{defines}|{board['name']}")

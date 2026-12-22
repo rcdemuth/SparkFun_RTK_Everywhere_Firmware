@@ -56,8 +56,17 @@ Options (environment variables):
 
 `tools/targets.txt`. Each line holds: name, FQBN, partition table, app size limit, defines, notes. 4 MB targets add `-DDISABLE_ETHERNET -DDISABLE_CELLULAR -DDISABLE_MOSAICX5 -DDISABLE_LORA -DDISABLE_BQ40Z50 -DDISABLE_MP2762A_CHARGER`. To add a board, add it to `tools/boards.json`, then (optionally) a line to `tools/targets.txt` and the CI matrix.
 
-Measured on 2026-12-22 (v3.51, core 3.0.7, see the build log in the PR):
+Measured in GitHub Actions on 2026-12-22 (v3.51, core 3.0.7, PR #1):
 
-| Target | App size | Limit |
-|---|---|---|
-| see `build/*/FLASHING.txt` and the Actions run summary | | |
+| Target | App size (bytes) | Limit | Use |
+|---|---|---|---|
+| sparkfun-rtk | 3,432,720 | 4,055,040 | 85 % |
+| sparkfun-bluesmirf-v2 | 3,212,352 | 4,055,040 | 79 % |
+| esp32-devkitc | 3,182,832 | 3,866,624 | 82 % |
+| esp32-wrover-devkit-16mb | 3,432,112 | 4,055,040 | 85 % |
+| cyd-esp32-2432s028 | 3,182,816 | 3,866,624 | 82 % |
+| esp32-s3-devkitc-1 | 3,005,920 | 4,055,040 | 74 % |
+
+## Smoke test in QEMU
+
+`tools/qemu_smoke.sh <classic ESP32 target>` boots the merged image in Espressif's QEMU and prints the serial log. QEMU has no radio, so the boot stops at the Bluetooth controller. Everything before that runs: board identification, DIY pins, settings, I2C and GNSS detection. Two DIY boot bugs were found this way (FIXES.md F19, F20).
