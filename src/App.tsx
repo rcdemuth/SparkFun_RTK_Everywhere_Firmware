@@ -13,6 +13,7 @@ import { CloudCompilerModal } from './components/CloudCompilerModal';
 import { BOARDS } from './data/boards';
 import { GNSS_MODULES } from './data/gnssModules';
 import { BoardDefinition, GnssChipDefinition, SystemConfiguration } from './types/config';
+import { resolveAllPinConflicts } from './utils/pinAllocator';
 import { Bookmark, Sparkles, Layers, Sliders, Check, Cloud } from 'lucide-react';
 
 const VALID_TABS = ['builder', 'cloud_compiler', 'catalog', 'cyd_simulator', 'live_console', 'code_export'];
@@ -173,7 +174,7 @@ export const App: React.FC = () => {
         contactType: 'normally_open',
         style: 'push_button',
         function: 'power_sleep',
-        gpio1: 34,
+        gpio1: 34, // Safe input-only GPIO 34 on CYD
         pullMode: 'pullup',
         debounceMs: 50,
       },
@@ -185,8 +186,8 @@ export const App: React.FC = () => {
         contactType: 'normally_open',
         style: 'toggle',
         function: 'gnss_mode_switch',
-        gpio1: 0,
-        gpio2: 35,
+        gpio1: 0, // Boot button / input
+        gpio2: 39, // Safe input-only GPIO 39 (Sensor VN)
         pullMode: 'pullup',
         debounceMs: 80,
       },
@@ -198,7 +199,7 @@ export const App: React.FC = () => {
         contactType: 'normally_open',
         style: 'tactile',
         function: 'bt_pairing',
-        gpio1: 32,
+        gpio1: 32, // Safe free GPIO on CYD CN1
         pullMode: 'pullup',
         debounceMs: 40,
       },
@@ -210,7 +211,7 @@ export const App: React.FC = () => {
         contactType: 'normally_open',
         style: 'push_button',
         function: 'mark_waypoint',
-        gpio1: 33,
+        gpio1: 13, // Safe free GPIO on CYD P3/CN1
         pullMode: 'pullup',
         debounceMs: 30,
       },
@@ -222,7 +223,7 @@ export const App: React.FC = () => {
         type: 'discrete_single',
         color: 'yellow',
         function: 'power_battery',
-        pin: 25,
+        pin: 12, // Safe free output GPIO (isolated from I2C SDA:25)
         activeHigh: true,
         resistorValue: '220Ω (1/4W)',
         resistorNote: '220Ω current-limiting resistor required in series with Anode',
@@ -233,7 +234,7 @@ export const App: React.FC = () => {
         type: 'discrete_single',
         color: 'blue',
         function: 'bt_status',
-        pin: 26,
+        pin: 21, // Safe free output GPIO (isolated from I2C SCL:26)
         activeHigh: true,
         resistorValue: '100Ω (1/4W)',
         resistorNote: '100Ω resistor in series with Anode',
@@ -244,7 +245,7 @@ export const App: React.FC = () => {
         type: 'discrete_single',
         color: 'green',
         function: 'rtk_fix_status',
-        pin: 27,
+        pin: 14, // Safe free output GPIO (isolated from GNSS TX:27)
         activeHigh: true,
         resistorValue: '150Ω (1/4W)',
         resistorNote: '150Ω resistor in series (Solid = Fixed, Slow Blink = Float)',
@@ -255,7 +256,7 @@ export const App: React.FC = () => {
         type: 'discrete_single',
         color: 'red',
         function: 'gnss_mode',
-        pin: 4,
+        pin: 4, // Status LED
         activeHigh: true,
         resistorValue: '220Ω (1/4W)',
         resistorNote: '220Ω in series (Red LED Vf ≈ 1.9V)',
@@ -267,30 +268,34 @@ export const App: React.FC = () => {
     setSelectedBoard(newBoard);
     const isC3orC6 = newBoard.family === 'esp32-c3' || newBoard.family === 'esp32-c6';
 
-    setConfig((prev) => ({
-      ...prev,
-      boardId: newBoard.id,
-      btMode: isC3orC6 ? 'ble_only' : prev.btMode,
-      pins: {
-        gnssTx: newBoard.defaultPins.gnssTx,
-        gnssRx: newBoard.defaultPins.gnssRx,
-        gnssReset: newBoard.defaultPins.gnssReset ?? -1,
-        gnssPps: newBoard.defaultPins.gnssPps ?? -1,
-        i2cSda: newBoard.defaultPins.i2cSda ?? 21,
-        i2cScl: newBoard.defaultPins.i2cScl ?? 22,
-        sdCs: newBoard.defaultPins.sdCs ?? -1,
-        loraCs: newBoard.defaultPins.loraCs ?? -1,
-        statusLed: newBoard.defaultPins.ledStatus ?? 2,
-      },
-      features: {
-        ...prev.features,
-        enableTouchUI: !!newBoard.hasDisplay,
-        enableSdLogging: newBoard.hasMicroSD,
-        enableLoRa: newBoard.hasLoRa,
-        // Disable heavy webserver on <=4MB flash to guarantee fit
-        enableWebServer: newBoard.flashSizeMB > 4,
-      },
-    }));
+    setConfig((prev) => {
+      const candidateConfig: SystemConfiguration = {
+        ...prev,
+        boardId: newBoard.id,
+        btMode: isC3orC6 ? 'ble_only' : prev.btMode,
+        pins: {
+          gnssTx: newBoard.defaultPins.gnssTx,
+          gnssRx: newBoard.defaultPins.gnssRx,
+          gnssReset: newBoard.defaultPins.gnssReset ?? -1,
+          gnssPps: newBoard.defaultPins.gnssPps ?? -1,
+          i2cSda: newBoard.defaultPins.i2cSda ?? 21,
+          i2cScl: newBoard.defaultPins.i2cScl ?? 22,
+          sdCs: newBoard.defaultPins.sdCs ?? -1,
+          loraCs: newBoard.defaultPins.loraCs ?? -1,
+          statusLed: newBoard.defaultPins.ledStatus ?? 2,
+        },
+        features: {
+          ...prev.features,
+          enableTouchUI: !!newBoard.hasDisplay,
+          enableSdLogging: newBoard.hasMicroSD,
+          enableLoRa: newBoard.hasLoRa,
+          enableWebServer: newBoard.flashSizeMB > 4,
+        },
+      };
+
+      // Actively allocate conflict-free pins for peripherals, switches, and LEDs on the new architecture
+      return resolveAllPinConflicts(candidateConfig, newBoard);
+    });
   };
 
   const handleSelectGnss = (newGnss: GnssChipDefinition) => {

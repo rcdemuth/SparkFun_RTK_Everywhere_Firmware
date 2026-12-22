@@ -15,6 +15,7 @@ import {
   Check,
 } from 'lucide-react';
 import { BoardDefinition, SystemConfiguration } from '../types/config';
+import { resolveAllPinConflicts, validateFullPinConfiguration } from '../utils/pinAllocator';
 
 interface Props {
   selectedBoard: BoardDefinition;
@@ -570,146 +571,13 @@ export const PinMatrixEditor: React.FC<Props> = ({
     }
   };
 
-  // Smart Auto-Resolve Bus Overlaps & Separate UART from I2C
+  // Smart Auto-Resolve Bus Overlaps, Isolates UART/I2C, and Actively Prevents Accessory & LED Collisions
   const autoResolveConflicts = () => {
-    const safePool = getSafeGpioPool(selectedBoard.family);
-    const assigned = new Set<number>();
-
-    // Step 1: Keep onboard fixed hardware pins untouched
-    if (selectedBoard.hasDisplay && selectedBoard.defaultPins.displayCs) {
-      assigned.add(selectedBoard.defaultPins.displayCs);
-    }
-    if (selectedBoard.hasDisplay && selectedBoard.defaultPins.displayDc) {
-      assigned.add(selectedBoard.defaultPins.displayDc);
-    }
-    if (selectedBoard.hasDisplay && selectedBoard.defaultPins.touchCs) {
-      assigned.add(selectedBoard.defaultPins.touchCs);
-    }
-    if (selectedBoard.hasMicroSD && selectedBoard.defaultPins.sdCs) {
-      assigned.add(selectedBoard.defaultPins.sdCs);
-    }
-
-    // Step 2: Establish GNSS UART pins (primary mission-critical bus)
-    let newGnssTx = config.pins.gnssTx;
-    let newGnssRx = config.pins.gnssRx;
-    if (newGnssTx < 0 || assigned.has(newGnssTx)) {
-      newGnssTx = safePool.find((p) => !assigned.has(p)) ?? 27;
-    }
-    assigned.add(newGnssTx);
-
-    if (newGnssRx < 0 || assigned.has(newGnssRx)) {
-      newGnssRx = safePool.find((p) => !assigned.has(p)) ?? 22;
-    }
-    assigned.add(newGnssRx);
-
-    // Step 3: Establish I2C Bus (must be strictly separated from UART)
-    let newSda = config.pins.i2cSda;
-    let newScl = config.pins.i2cScl;
-
-    // If I2C shares any pin with GNSS UART or already assigned, find a fresh pair
-    if (
-      newSda === newGnssTx ||
-      newSda === newGnssRx ||
-      newScl === newGnssTx ||
-      newScl === newGnssRx ||
-      newSda === newScl ||
-      assigned.has(newSda) ||
-      assigned.has(newScl)
-    ) {
-      // Find candidate I2C pair
-      const freePins = safePool.filter((p) => !assigned.has(p));
-      if (selectedBoard.family === 'esp32') {
-        // Preferred secondary pair on ESP32 is 25 & 26 (or 21 & 22 if free)
-        if (!assigned.has(25) && !assigned.has(26)) {
-          newSda = 25;
-          newScl = 26;
-        } else if (!assigned.has(21) && !assigned.has(22)) {
-          newSda = 21;
-          newScl = 22;
-        } else {
-          newSda = freePins[0] ?? 25;
-          newScl = freePins[1] ?? 26;
-        }
-      } else if (selectedBoard.family === 'esp32-s3') {
-        if (!assigned.has(1) && !assigned.has(2)) {
-          newSda = 1;
-          newScl = 2;
-        } else if (!assigned.has(8) && !assigned.has(9)) {
-          newSda = 8;
-          newScl = 9;
-        } else {
-          newSda = freePins[0] ?? 1;
-          newScl = freePins[1] ?? 2;
-        }
-      } else if (selectedBoard.family === 'esp32-c3') {
-        if (!assigned.has(4) && !assigned.has(5)) {
-          newSda = 4;
-          newScl = 5;
-        } else {
-          newSda = freePins[0] ?? 4;
-          newScl = freePins[1] ?? 5;
-        }
-      } else {
-        newSda = freePins[0] ?? 4;
-        newScl = freePins[1] ?? 5;
-      }
-    }
-    assigned.add(newSda);
-    assigned.add(newScl);
-
-    // Step 4: PPS pin (can use input-only pins like GPIO 35 on ESP32)
-    let newPps = config.pins.gnssPps;
-    if (newPps >= 0 && assigned.has(newPps)) {
-      if (selectedBoard.family === 'esp32') {
-        newPps = 35; // Input-only pin 35 is ideal for PPS interrupt
-      } else {
-        const free = safePool.find((p) => !assigned.has(p));
-        newPps = free ?? -1;
-      }
-    }
-    if (newPps >= 0) assigned.add(newPps);
-
-    // Step 5: Status LED
-    let newLed = config.pins.statusLed;
-    if (newLed >= 0 && assigned.has(newLed)) {
-      const free = safePool.find((p) => !assigned.has(p));
-      newLed = free ?? (selectedBoard.family === 'esp32' ? 4 : 8);
-    }
-    if (newLed >= 0) assigned.add(newLed);
-
-    // Step 6: MicroSD and LoRa CS
-    let newSdCs = config.pins.sdCs;
-    if (newSdCs >= 0 && assigned.has(newSdCs)) {
-      const free = safePool.find((p) => !assigned.has(p));
-      newSdCs = free ?? -1;
-    }
-    if (newSdCs >= 0) assigned.add(newSdCs);
-
-    let newLoraCs = config.pins.loraCs;
-    if (newLoraCs >= 0 && assigned.has(newLoraCs)) {
-      const free = safePool.find((p) => !assigned.has(p));
-      newLoraCs = free ?? -1;
-    }
-    if (newLoraCs >= 0) assigned.add(newLoraCs);
-
-    // Apply configuration
-    onChangeConfig({
-      ...config,
-      pins: {
-        ...config.pins,
-        gnssTx: newGnssTx,
-        gnssRx: newGnssRx,
-        i2cSda: newSda,
-        i2cScl: newScl,
-        gnssPps: newPps,
-        statusLed: newLed,
-        sdCs: newSdCs,
-        loraCs: newLoraCs,
-      },
-    });
+    const optimized = resolveAllPinConflicts(config, selectedBoard);
+    onChangeConfig(optimized);
 
     setResolutionNotice(
-      `Auto-resolved bus assignments: GNSS UART set to GPIO ${newGnssTx}/${newGnssRx}, I2C Wire Bus isolated to GPIO ${newSda}/${newScl}. All bus collisions resolved.`
+      `System-wide Pin Optimization Complete: GNSS UART (${optimized.pins.gnssTx}/${optimized.pins.gnssRx}), I2C Wire Bus (${optimized.pins.i2cSda}/${optimized.pins.i2cScl}), Displays, SD, Switches, and Status LEDs have been reorganized to actively avoid collisions with onboard hardware and input-only pins.`
     );
   };
 

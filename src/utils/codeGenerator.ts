@@ -5,6 +5,7 @@ import {
   SwitchItemConfig,
   LedItemConfig,
 } from '../types/config';
+import { resolveAllPinConflicts } from './pinAllocator';
 
 export function generateBoardConfigJson(
   config: SystemConfiguration,
@@ -198,98 +199,12 @@ export function generateCppHeader(
   const sd = config.addons.sd;
   const lora = config.addons.lora;
 
+  // Guarantee conflict-free, architecture-safe pin assignments
+  const resolved = resolveAllPinConflicts(config, board);
   const activeSwitches: SwitchItemConfig[] =
-    config.switches && config.switches.length > 0
-      ? config.switches
-      : [
-          {
-            id: 'sw_pwr',
-            label: 'Main Power & Sleep',
-            poleType: 'spst',
-            actionType: 'momentary',
-            contactType: 'normally_open',
-            style: 'push_button',
-            function: 'power_sleep',
-            gpio1: 34,
-            pullMode: 'pullup',
-            debounceMs: 50,
-          },
-          {
-            id: 'sw_mode',
-            label: 'Rover / Base Toggle',
-            poleType: 'spdt',
-            actionType: 'latching',
-            contactType: 'normally_open',
-            style: 'toggle',
-            function: 'gnss_mode_switch',
-            gpio1: 0,
-            gpio2: 35,
-            pullMode: 'pullup',
-            debounceMs: 80,
-          },
-          {
-            id: 'sw_bt',
-            label: 'Bluetooth Pairing',
-            poleType: 'spst',
-            actionType: 'momentary',
-            contactType: 'normally_open',
-            style: 'tactile',
-            function: 'bt_pairing',
-            gpio1: 32,
-            pullMode: 'pullup',
-            debounceMs: 40,
-          },
-        ];
-
+    resolved.switches && resolved.switches.length > 0 ? resolved.switches : [];
   const activeLeds: LedItemConfig[] =
-    config.leds && config.leds.length > 0
-      ? config.leds
-      : [
-          {
-            id: 'led_pwr',
-            label: 'Power & Battery',
-            type: 'discrete_single',
-            color: 'yellow',
-            function: 'power_battery',
-            pin: 25,
-            activeHigh: true,
-            resistorValue: '220Ω (1/4W)',
-            resistorNote: '220Ω in series with Anode',
-          },
-          {
-            id: 'led_bt',
-            label: 'Bluetooth Link',
-            type: 'discrete_single',
-            color: 'blue',
-            function: 'bt_status',
-            pin: 26,
-            activeHigh: true,
-            resistorValue: '100Ω (1/4W)',
-            resistorNote: '100Ω in series',
-          },
-          {
-            id: 'led_rtk',
-            label: 'RTK Fix Precision',
-            type: 'discrete_single',
-            color: 'green',
-            function: 'rtk_fix_status',
-            pin: 27,
-            activeHigh: true,
-            resistorValue: '150Ω (1/4W)',
-            resistorNote: '150Ω in series',
-          },
-          {
-            id: 'led_base',
-            label: 'GNSS Mode Indicator',
-            type: 'discrete_single',
-            color: 'red',
-            function: 'gnss_mode',
-            pin: 2,
-            activeHigh: true,
-            resistorValue: '220Ω (1/4W)',
-            resistorNote: '220Ω in series',
-          },
-        ];
+    resolved.leds && resolved.leds.length > 0 ? resolved.leds : [];
 
   return `/*
  * Modular RTK Everywhere Hardware & Firmware Profile

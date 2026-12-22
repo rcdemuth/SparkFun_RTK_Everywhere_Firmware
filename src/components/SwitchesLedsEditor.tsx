@@ -43,6 +43,14 @@ import {
   LED_FUNCTIONS,
   RESISTOR_GUIDELINES,
 } from '../data/accessories';
+import {
+  allocateNextFreePin,
+  getAllUsedPinsSet,
+  getAllUsedPinsDetailed,
+  isInputOnlyPin,
+  isForbiddenFlashPin,
+  resolveAllPinConflicts,
+} from '../utils/pinAllocator';
 
 interface Props {
   selectedBoard: BoardDefinition;
@@ -165,9 +173,24 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
     });
   };
 
-  // Helper to add switch
+  const [pinOptimizationNotice, setPinOptimizationNotice] = useState<string | null>(null);
+
+  // Auto-resolve all accessories across the system
+  const handleAutoResolveAccessories = () => {
+    const resolved = resolveAllPinConflicts(config, selectedBoard);
+    onChangeConfig(resolved);
+    setPinOptimizationNotice(
+      `Pins re-routed: All switches and LEDs are now on collision-free GPIOs, strictly avoiding GNSS UART, I2C, SPI displays, and input-only pins.`
+    );
+    setTimeout(() => setPinOptimizationNotice(null), 5000);
+  };
+
+  // Helper to add switch with automatic pin conflict avoidance
   const handleAddSwitch = () => {
     const id = `sw_${Date.now().toString(36).slice(-4)}`;
+    const usedPins = getAllUsedPinsSet(config, selectedBoard);
+    const safePin = allocateNextFreePin(usedPins, selectedBoard.family, false);
+
     const newSwitch: SwitchItemConfig = {
       id,
       label: `Custom Switch ${switches.length + 1}`,
@@ -176,7 +199,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
       contactType: 'normally_open',
       style: 'push_button',
       function: 'mark_waypoint',
-      gpio1: 13,
+      gpio1: safePin >= 0 ? safePin : 13,
       pullMode: 'pullup',
       debounceMs: 50,
       notes: '',
@@ -184,9 +207,20 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
     updateSwitches([...switches, newSwitch]);
   };
 
-  // Preset switch packs
+  // Preset switch packs with dynamic conflict-free pin allocation
   const handleAddPresetSwitch = (preset: 'nav_pad' | 'mode_toggle' | 'waypoint_button') => {
+    const usedPins = getAllUsedPinsSet(config, selectedBoard);
+
     if (preset === 'nav_pad') {
+      const p1 = allocateNextFreePin(usedPins, selectedBoard.family, false);
+      if (p1 >= 0) usedPins.add(p1);
+      const p2 = allocateNextFreePin(usedPins, selectedBoard.family, false);
+      if (p2 >= 0) usedPins.add(p2);
+      const p3 = allocateNextFreePin(usedPins, selectedBoard.family, false);
+      if (p3 >= 0) usedPins.add(p3);
+      const p4 = allocateNextFreePin(usedPins, selectedBoard.family, false);
+      if (p4 >= 0) usedPins.add(p4);
+
       const navPack: SwitchItemConfig[] = [
         {
           id: `sw_nav_up_${Date.now()}`,
@@ -196,7 +230,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
           contactType: 'normally_open',
           style: 'tactile',
           function: 'menu_prev',
-          gpio1: 32,
+          gpio1: p1,
           pullMode: 'pullup',
           debounceMs: 40,
         },
@@ -208,7 +242,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
           contactType: 'normally_open',
           style: 'tactile',
           function: 'menu_next',
-          gpio1: 33,
+          gpio1: p2,
           pullMode: 'pullup',
           debounceMs: 40,
         },
@@ -220,7 +254,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
           contactType: 'normally_open',
           style: 'tactile',
           function: 'menu_select',
-          gpio1: 25,
+          gpio1: p3,
           pullMode: 'pullup',
           debounceMs: 40,
         },
@@ -232,13 +266,22 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
           contactType: 'normally_open',
           style: 'tactile',
           function: 'menu_back',
-          gpio1: 26,
+          gpio1: p4,
           pullMode: 'pullup',
           debounceMs: 40,
         },
       ];
       updateSwitches([...switches, ...navPack]);
     } else if (preset === 'mode_toggle') {
+      const p1 = allocateNextFreePin(usedPins, selectedBoard.family, false);
+      if (p1 >= 0) usedPins.add(p1);
+      const p2 = allocateNextFreePin(usedPins, selectedBoard.family, false);
+      if (p2 >= 0) usedPins.add(p2);
+      const p3 = allocateNextFreePin(usedPins, selectedBoard.family, false);
+      if (p3 >= 0) usedPins.add(p3);
+      const p4 = allocateNextFreePin(usedPins, selectedBoard.family, false);
+      if (p4 >= 0) usedPins.add(p4);
+
       const modeSw: SwitchItemConfig = {
         id: `sw_dpdt_mode_${Date.now()}`,
         label: 'Rover / Base Heavy Rocker (DPDT)',
@@ -247,16 +290,17 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
         contactType: 'normally_open',
         style: 'rocker',
         function: 'gnss_mode_switch',
-        gpio1: 14,
-        gpio2: 12,
-        gpio3: 27,
-        gpio4: 33,
+        gpio1: p1,
+        gpio2: p2,
+        gpio3: p3,
+        gpio4: p4,
         pullMode: 'pullup',
         debounceMs: 100,
         notes: 'DPDT Pole 1 senses MCU state; Pole 2 switches external antenna / LNA power',
       };
       updateSwitches([...switches, modeSw]);
     } else if (preset === 'waypoint_button') {
+      const p1 = allocateNextFreePin(usedPins, selectedBoard.family, false);
       const wpBtn: SwitchItemConfig = {
         id: `sw_wp_${Date.now()}`,
         label: 'Survey Pole Stakeout Button',
@@ -265,7 +309,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
         contactType: 'normally_open',
         style: 'push_button',
         function: 'mark_waypoint',
-        gpio1: 4,
+        gpio1: p1,
         pullMode: 'pullup',
         debounceMs: 30,
         notes: 'Mounted on pole grip. Triggers high-accuracy RTK coordinate stamp with beep',
@@ -274,32 +318,41 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
     }
   };
 
-  // Helper to add LED
+  // Helper to add LED with strict output pin safety (avoids input-only pins like ESP32 34-39)
   const handleAddLed = (type: LedType = 'discrete_single') => {
     const id = `led_${Date.now().toString(36).slice(-4)}`;
+    const usedPins = getAllUsedPinsSet(config, selectedBoard);
     let newLed: LedItemConfig;
 
     if (type === 'rgb_discrete') {
+      const r = allocateNextFreePin(usedPins, selectedBoard.family, true);
+      if (r >= 0) usedPins.add(r);
+      const g = allocateNextFreePin(usedPins, selectedBoard.family, true);
+      if (g >= 0) usedPins.add(g);
+      const b = allocateNextFreePin(usedPins, selectedBoard.family, true);
+      if (b >= 0) usedPins.add(b);
+
       newLed = {
         id,
         label: '4-Pin RGB Status LED',
         type: 'rgb_discrete',
         color: 'rgb_multi',
         function: 'rtk_fix_status',
-        pin: 4, // Default primary
-        rgbPins: { r: 4, g: 16, b: 17 },
+        pin: r,
+        rgbPins: { r, g, b },
         activeHigh: true,
         resistorValue: 'R: 220Ω, G: 150Ω, B: 100Ω',
         resistorNote: '3 individual resistors required! One for each color cathode/anode',
       };
     } else if (type === 'addressable_strip') {
+      const pin = allocateNextFreePin(usedPins, selectedBoard.family, true);
       newLed = {
         id,
         label: 'WS2812B NeoPixel Status Ring (8 Pixels)',
         type: 'addressable_strip',
         color: 'rgb_multi',
         function: 'rtk_fix_status',
-        pin: 13,
+        pin: pin,
         stripPixelCount: 8,
         stripProtocol: 'ws2812b',
         activeHigh: true,
@@ -307,13 +360,14 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
         resistorNote: 'Place 330Ω in series on DIN. Place 1000µF capacitor across +5V & GND rails',
       };
     } else {
+      const pin = allocateNextFreePin(usedPins, selectedBoard.family, true);
       newLed = {
         id,
         label: `Indicator LED ${leds.length + 1}`,
         type: 'discrete_single',
         color: 'green',
         function: 'rtk_fix_status',
-        pin: 14,
+        pin: pin,
         activeHigh: true,
         resistorValue: '150Ω (1/4W)',
         resistorNote: 'Connect 150Ω current-limiting resistor in series',
@@ -345,8 +399,90 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
     }
   };
 
+  const usedPinMap = getAllUsedPinsDetailed(config, selectedBoard);
+
+  const renderPinWarning = (pin: number, isOutput: boolean) => {
+    if (pin < 0) return null;
+    const isInputOnly = isOutput && isInputOnlyPin(selectedBoard.family, pin);
+    const isFlash = isForbiddenFlashPin(selectedBoard.family, pin);
+    const usages = usedPinMap.get(pin) || [];
+    const isCollision = usages.length > 1;
+
+    if (isInputOnly) {
+      return (
+        <span className="text-[10px] text-red-400 font-bold bg-red-950/80 px-1.5 py-0.5 rounded border border-red-800 flex items-center gap-1">
+          <AlertTriangle className="w-3 h-3 text-red-400" />
+          Input-Only (Cannot drive LED!)
+        </span>
+      );
+    }
+    if (isFlash) {
+      return (
+        <span className="text-[10px] text-red-400 font-bold bg-red-950/80 px-1.5 py-0.5 rounded border border-red-800 flex items-center gap-1">
+          <AlertTriangle className="w-3 h-3 text-red-400" />
+          SPI Flash (Forbidden)
+        </span>
+      );
+    }
+    if (isCollision) {
+      const otherNames = usages.map((u) => u.name).slice(0, 2).join(', ');
+      return (
+        <span className="text-[10px] text-amber-300 bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-800 flex items-center gap-1" title={usages.map((u) => u.name).join(', ')}>
+          <AlertTriangle className="w-3 h-3 text-amber-400" />
+          Collides with {otherNames}
+        </span>
+      );
+    }
+    return (
+      <span className="text-[10px] text-emerald-400/90 bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-800/50 flex items-center gap-1">
+        <Check className="w-2.5 h-2.5 text-emerald-400" />
+        Safe
+      </span>
+    );
+  };
+
   return (
     <div className="space-y-6">
+      {/* ========================================================= */}
+      {/* GLOBAL CONFLICT-FREE PIN ROUTING BANNER                  */}
+      {/* ========================================================= */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div className="flex items-center space-x-3">
+          <div className="p-2.5 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">
+            <Cpu className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center space-x-2">
+              <h4 className="text-sm font-semibold text-white">
+                Intelligent Pin Routing & Conflict Avoidance
+              </h4>
+              <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono font-bold">
+                {selectedBoard.family.toUpperCase()} SAFE
+              </span>
+            </div>
+            <p className="text-xs text-slate-400">
+              Actively protects GNSS UART, I2C, SPI displays, SD cards, and avoids {selectedBoard.family === 'esp32' ? 'ESP32 input-only pins (34-39)' : 'hardware-reserved pins'} for LEDs.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAutoResolveAccessories}
+          className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-xs font-semibold shadow-md transition flex items-center gap-2"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>Auto-Route Conflict-Free Pins</span>
+        </button>
+      </div>
+
+      {pinOptimizationNotice && (
+        <div className="p-3 bg-emerald-950/70 border border-emerald-800 rounded-lg text-emerald-300 text-xs flex items-center gap-2 animate-fadeIn">
+          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{pinOptimizationNotice}</span>
+        </div>
+      )}
+
       {/* ========================================================= */}
       {/* SECTION 1: HARDWARE SWITCHES & BUTTONS (SPST, SPDT, DPDT) */}
       {/* ========================================================= */}
@@ -651,6 +787,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                             }}
                             className="w-16 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-cyan-300 font-mono text-xs font-bold"
                           />
+                          {renderPinWarning(sw.gpio1, false)}
                         </div>
 
                         {(sw.poleType === 'spdt' || sw.poleType === 'dpdt') && (
@@ -666,6 +803,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                               }}
                               className="w-16 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-cyan-300 font-mono text-xs font-bold"
                             />
+                            {sw.gpio2 !== undefined && renderPinWarning(sw.gpio2, false)}
                           </div>
                         )}
 
@@ -683,6 +821,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                                 }}
                                 className="w-16 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-cyan-300 font-mono text-xs font-bold"
                               />
+                              {sw.gpio3 !== undefined && renderPinWarning(sw.gpio3, false)}
                             </div>
                             <div className="flex items-center space-x-1.5">
                               <span className="text-slate-400 text-[11px]">Pole 2 Th2:</span>
@@ -696,6 +835,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                                 }}
                                 className="w-16 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-cyan-300 font-mono text-xs font-bold"
                               />
+                              {sw.gpio4 !== undefined && renderPinWarning(sw.gpio4, false)}
                             </div>
                           </>
                         )}
@@ -999,9 +1139,12 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                               }}
                               className="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-xs"
                             />
+                            {renderPinWarning(led.rgbPins?.r ?? 4, true)}
+                            {renderPinWarning(led.rgbPins?.g ?? 16, true)}
+                            {renderPinWarning(led.rgbPins?.b ?? 17, true)}
                           </div>
                         ) : (
-                          <div className="flex items-center space-x-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="text-slate-400 text-[11px]">
                               {led.type === 'addressable_strip' ? 'Data DIN Pin:' : 'GPIO Pin:'}
                             </span>
@@ -1015,6 +1158,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                               }}
                               className="w-16 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono text-xs font-bold"
                             />
+                            {renderPinWarning(led.pin, true)}
                             {led.type === 'addressable_strip' && (
                               <div className="flex items-center space-x-1 ml-2">
                                 <span className="text-slate-400 text-[11px]">Pixels:</span>
