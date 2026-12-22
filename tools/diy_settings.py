@@ -142,17 +142,17 @@ pin("button", "Mode button (upstream behaviour)", "Buttons and LEDs")
 for i in range(4):
     pin("btn%d" % i, "Button %d" % (i + 1), "Buttons and LEDs")
     hw("btnFunc%d" % i, "uint8_t", "_uint8_t", "Button %d function" % (i + 1), "Buttons and LEDs", "select", BTN)
-plain("diyBtnActiveHighMask", "uint8_t", "_uint8_t", "0", "Buttons that read HIGH when pressed (bit mask, button 1 = 1)",
-      "Buttons and LEDs", "number", help="Normally-closed switches to ground, or switches to 3.3 V. Default: pressed = LOW.")
-plain("diyBtnLatchMask", "uint8_t", "_uint8_t", "0", "Latching switches (bit mask): act on the position", "Buttons and LEDs",
-      "number", help="Toggle, rocker, slide and key switches. Rover/Base: on = Base. Wi-Fi AP: on = Web Config. Screen: on = off.")
-plain("diyBtnDebounceMs", "uint8_t", "_uint8_t", "30", "Button debounce (ms)", "Buttons and LEDs", "number")
-plain("diyBtnPullDownMask", "uint8_t", "_uint8_t", "0", "Buttons with the internal pull-down (bit mask)", "Buttons and LEDs",
-      "number", help="For switches to 3.3 V. Default: internal pull-up.")
+hw("btnActiveHighMask", "uint8_t", "_uint8_t", "Buttons that read HIGH when pressed (bit mask, button 1 = 1)",
+   "Buttons and LEDs", "number", help="Normally-closed switches to ground, or switches to 3.3 V. Default: pressed = LOW.")
+hw("btnLatchMask", "uint8_t", "_uint8_t", "Latching switches (bit mask): act on the position", "Buttons and LEDs",
+   "number", help="Toggle, rocker, slide and key switches. Rover/Base: on = Base. Wi-Fi AP: on = Web Config. Screen: on = off.")
+hw("btnDebounceMs", "uint8_t", "_uint8_t", "Button debounce (ms)", "Buttons and LEDs", "number")
+hw("btnPullDownMask", "uint8_t", "_uint8_t", "Buttons with the internal pull-down (bit mask)", "Buttons and LEDs",
+   "number", help="For switches to 3.3 V. Default: internal pull-up.")
 for k, l in [("encA", "Rotary encoder A (EC11)"), ("encB", "Rotary encoder B"), ("encBtn", "Rotary encoder push")]:
     pin(k, l, "Buttons and LEDs")
-plain("diyKeypadI2cAddr", "uint8_t", "_uint8_t", "0", "I2C keypad address (decimal, 0 = GPIO keypad)", "Buttons and LEDs",
-      "number", help="4x4 keypad on a PCF8574 (rows P0-P3, columns P4-P7), e.g. 32 (0x20) or 56 (0x38), on the main I2C bus.")
+hw("keypadI2cAddr", "uint8_t", "_uint8_t", "I2C keypad address (decimal, 0 = GPIO keypad)", "Buttons and LEDs",
+   "number", help="4x4 keypad on a PCF8574 (rows P0-P3, columns P4-P7), e.g. 32 (0x20) or 56 (0x38), on the main I2C bus.")
 for i in range(4):
     pin("keyR%d" % i, "Keypad row %d" % (i + 1), "Buttons and LEDs")
 for i in range(4):
@@ -204,7 +204,8 @@ HW_FALLBACK = {"gnssUart": "1", "powerType": "0", "batteryDividerRatio": "2.0", 
                "displayType": "0", "displayRotation": "0", "displayI2cAddr": "0", "displayInvert": "false",
                "displayI2cBus": "0", "dispBlActiveLow": "false", "touchType": "0", "touchI2cBus": "0",
                "statusLedActiveLow": "false", "ledActiveLowMask": "0", "stripType": "0", "stripCount": "0",
-               "loraType": "0", "loraTcxoV": "0.0", "sdCdActiveHigh": "false"}
+               "loraType": "0", "loraTcxoV": "0.0", "sdCdActiveHigh": "false", "btnLatchMask": "0", "btnDebounceMs": "30",
+               "btnPullDownMask": "0", "btnActiveHighMask": "0", "keypadI2cAddr": "0"}
 for _i in range(4):
     HW_FALLBACK["btnFunc%d" % _i] = "0"
     HW_FALLBACK["ledFunc%d" % _i] = "0"

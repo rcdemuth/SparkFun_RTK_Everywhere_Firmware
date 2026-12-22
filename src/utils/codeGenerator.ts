@@ -729,6 +729,10 @@ const CHOICE_HW_KEYS = [
   'btnFunc1',
   'btnFunc2',
   'btnFunc3',
+  'btnLatchMask',
+  'btnActiveHighMask',
+  'btnPullDownMask',
+  'btnDebounceMs',
   'ledFunc0',
   'ledFunc1',
   'ledFunc2',
@@ -848,6 +852,23 @@ export function computeFirmwareSettings(
     pins[`btn${i}`] = sw ? sw.gpio1 : -1;
     hw[`btnFunc${i}`] = sw ? SWITCH_FUNCTION_TO_FW[sw.function] ?? 0 : 0;
   }
+  // Switch behaviour: latching switches act on their position; NC contacts and pull-down wiring read HIGH when pressed
+  let latch = 0,
+    activeHigh = 0,
+    pullDown = 0,
+    debounce = 0;
+  switches.slice(0, 4).forEach((sw, i) => {
+    if (sw.actionType === 'latching') latch |= 1 << i;
+    const nc = sw.contactType === 'normally_closed';
+    const pd = sw.pullMode === 'pulldown';
+    if (nc !== pd) activeHigh |= 1 << i;
+    if (pd) pullDown |= 1 << i;
+    debounce = Math.max(debounce, sw.debounceMs ?? 0);
+  });
+  hw.btnLatchMask = latch;
+  hw.btnActiveHighMask = activeHigh;
+  hw.btnPullDownMask = pullDown;
+  hw.btnDebounceMs = Math.min(255, debounce || 30);
   if (switches.length > 4)
     notes.push(`The firmware has 4 button inputs: ${switches.slice(4).map((s) => s.label).join(', ')} not written.`);
   switches.slice(0, 4).forEach((sw) => {

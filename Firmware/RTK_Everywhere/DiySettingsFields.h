@@ -80,14 +80,14 @@ int8_t diyPinBtn2 = DIY_PIN_BTN2_DEFAULT; // Button 3
 uint8_t diyBtnFunc2 = DIY_HW_BTN_FUNC2_DEFAULT; // Button 3 function
 int8_t diyPinBtn3 = DIY_PIN_BTN3_DEFAULT; // Button 4
 uint8_t diyBtnFunc3 = DIY_HW_BTN_FUNC3_DEFAULT; // Button 4 function
-uint8_t diyBtnActiveHighMask = 0; // Buttons that read HIGH when pressed (bit mask, button 1 = 1)
-uint8_t diyBtnLatchMask = 0; // Latching switches (bit mask): act on the position
-uint8_t diyBtnDebounceMs = 30; // Button debounce (ms)
-uint8_t diyBtnPullDownMask = 0; // Buttons with the internal pull-down (bit mask)
+uint8_t diyBtnActiveHighMask = DIY_HW_BTN_ACTIVE_HIGH_MASK_DEFAULT; // Buttons that read HIGH when pressed (bit mask, button 1 = 1)
+uint8_t diyBtnLatchMask = DIY_HW_BTN_LATCH_MASK_DEFAULT; // Latching switches (bit mask): act on the position
+uint8_t diyBtnDebounceMs = DIY_HW_BTN_DEBOUNCE_MS_DEFAULT; // Button debounce (ms)
+uint8_t diyBtnPullDownMask = DIY_HW_BTN_PULL_DOWN_MASK_DEFAULT; // Buttons with the internal pull-down (bit mask)
 int8_t diyPinEncA = DIY_PIN_ENC_A_DEFAULT; // Rotary encoder A (EC11)
 int8_t diyPinEncB = DIY_PIN_ENC_B_DEFAULT; // Rotary encoder B
 int8_t diyPinEncBtn = DIY_PIN_ENC_BTN_DEFAULT; // Rotary encoder push
-uint8_t diyKeypadI2cAddr = 0; // I2C keypad address (decimal, 0 = GPIO keypad)
+uint8_t diyKeypadI2cAddr = DIY_HW_KEYPAD_I2C_ADDR_DEFAULT; // I2C keypad address (decimal, 0 = GPIO keypad)
 int8_t diyPinKeyR0 = DIY_PIN_KEY_R0_DEFAULT; // Keypad row 1
 int8_t diyPinKeyR1 = DIY_PIN_KEY_R1_DEFAULT; // Keypad row 2
 int8_t diyPinKeyR2 = DIY_PIN_KEY_R2_DEFAULT; // Keypad row 3
