@@ -24,7 +24,6 @@ static Result run(float trueYawDeg, float holdTiltDeg, float holdAzDeg, unsigned
     Vec3 tip = v3(0, 0, 0);
     float yaw0 = trueYawDeg * kDegToRad;
     float T = 30.0f;
-    float rollPrev = 0, pitchPrev = 0;
     Quat qPrev = qFromEuler(0, 0, yaw0);
     Mat3 Clast = qToMat(qPrev);
     for (int k = 0; k * dt < T; k++) {

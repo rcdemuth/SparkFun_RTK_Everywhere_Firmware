@@ -2,6 +2,9 @@
   BLE_UART_Bridge.h
   Nordic UART Service (NUS) BLE Bridge for ESP32 / C3 / C6 / S3
   Bypasses the Bluetooth Classic requirement to run on single-core RISC-V and 4MB Flash chips.
+  ** DIY fork note (2026-12-22): declaration only, never included or implemented. BLE on ESP32-S3
+  builds uses the upstream BLE serial path (bluetoothSelect.h + ESP32_BleSerial, Nordic UART UUIDs),
+  with BtClassicStubs.cpp so the S3 links without Bluetooth Classic. Kept for reference. **
 =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=*/
 
 #ifndef __BLE_UART_BRIDGE_H__

@@ -44,6 +44,7 @@ cp Firmware/RTKEverywhere.csv Firmware/RTKEverywhere_8MB.csv Firmware/partitions
 
 for target in "$@"; do
   line="$(grep "^$target|" "$TARGETS_FILE" || true)"
+  [ -z "$line" ] && line="$(python3 "$ROOT/tools/target_for_board.py" "$target" 2>/dev/null || true)" # any board in tools/boards.json
   if [ -z "$line" ]; then echo "Unknown target: $target (tools/build.sh --list)"; exit 1; fi
   IFS='|' read -r name fqbn partitions maxsize defines notes <<< "$line"
   fqbn="${fqbn//DEBUGLEVEL/$DEBUG_LEVEL}"

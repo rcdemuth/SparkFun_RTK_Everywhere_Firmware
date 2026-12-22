@@ -1280,7 +1280,7 @@ struct Settings
 
     // DIY builder (RTK_DIY only). Pin defaults come from Board_Profiles.h; -1 = not connected.
     // Changing a pin or the GNSS/IMU type takes effect after a reboot.
-    uint8_t diyGnssType = 0;          // DIY_GNSS_TYPE_e: 0 = auto-detect (LG290P, UM980, ZED-F9P/X20P)
+    uint8_t diyGnssType = DIY_GNSS_TYPE_DEFAULT; // DIY_GNSS_TYPE_e: 0 = auto-detect (LG290P, UM980, ZED-F9P/X20P)
     uint32_t diyGnssBaud = 0;         // ESP32 <-> GNSS baud. 0 = receiver default
     uint8_t diyGnssUart = 1;          // Receiver UART (COM) number wired to the ESP32 (LG290P/UM980: 1-3)
     uint8_t diyGnssRadioUart = 0;     // Receiver UART wired to a correction radio, 0 = none
@@ -1304,7 +1304,7 @@ struct Settings
     int8_t diyPinSpiMiso = DIY_PIN_SPI_MISO_DEFAULT;
     uint8_t diyDisplayType = 0;       // 0 = none, 1 = SSD1306/SH1106 128x64 I2C OLED, 2 = 64x48 I2C OLED
     bool diyFuelGauge = true;         // Probe for a MAX17048 on I2C
-    uint8_t diyImuType = 0;           // DIY_IMU_TYPE_e: 0 = none
+    uint8_t diyImuType = DIY_IMU_TYPE_DEFAULT; // DIY_IMU_TYPE_e: 0 = none
     uint32_t diyImuBaud = 0;          // 0 = IMU default
     float diyImuMountRoll = 0.0;      // IMU mounting rotation relative to the pole frame, degrees
     float diyImuMountPitch = 0.0;

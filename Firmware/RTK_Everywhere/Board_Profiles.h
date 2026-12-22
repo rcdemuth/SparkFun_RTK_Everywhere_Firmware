@@ -1180,6 +1180,13 @@
 #else
 #define DIY_PIN_SPI_MISO_DEFAULT -1
 #endif
+// Receiver / IMU defaults (a Studio user_config.h may set these)
+#ifndef DIY_GNSS_TYPE_DEFAULT
+#define DIY_GNSS_TYPE_DEFAULT 0 // DIY_GNSS_AUTO
+#endif
+#ifndef DIY_IMU_TYPE_DEFAULT
+#define DIY_IMU_TYPE_DEFAULT 0 // DIY_IMU_NONE
+#endif
 #if defined(DIY_BOARD) && DIY_STATUS_LED_ACTIVE_LOW
 #define DIY_STATUS_LED_ACTIVE_LOW_DEFAULT true
 #else

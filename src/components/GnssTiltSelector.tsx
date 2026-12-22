@@ -132,8 +132,30 @@ export const GnssTiltSelector: React.FC<Props> = ({
               <p className="text-xs text-slate-400">
                 {selectedGnss.hasOnboardIMU
                   ? `Utilizes ${selectedGnss.name}'s internal 6-axis MEMS IMU for real-time survey pole angle correction up to 60°`
-                  : 'Requires external IMU co-processor (IM19, BNO085, or ICM-20948) communicating over I2C/UART'}
+                  : 'Needs an external IMU: the DIY firmware fuses it with RTK in a 12-state EKF on the ESP32 (rock-to-align heading, dual-antenna heading when available)'}
               </p>
+              {!selectedGnss.hasOnboardIMU && (
+                <select
+                  value={config.tilt.externalImuType}
+                  onChange={(e) =>
+                    onChangeConfig({
+                      ...config,
+                      tilt: { ...config.tilt, externalImuType: e.target.value as SystemConfiguration['tilt']['externalImuType'] },
+                    })
+                  }
+                  className="mt-2 text-xs bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200"
+                >
+                  <option value="none">No IMU</option>
+                  <option value="im19">FMI IM19 (UART, $199.95)</option>
+                  <option value="hipnuc">Hipnuc CH040 / HI12 (UART, quote needed)</option>
+                  <option value="witmotion">WitMotion HWT901B (UART, ~$62)</option>
+                  <option value="ism330dhcx">ST ISM330DHCX (I2C, Adafruit 4502 $19.95)</option>
+                  <option value="lsm6dsv16x">ST LSM6DSV16X (I2C)</option>
+                  <option value="icm42688">TDK ICM-42688-P (I2C)</option>
+                  <option value="yesense">Yesense YIS130 (UART, experimental)</option>
+                  <option value="bno085">BNO085 / BNO086 UART-RVC (bubble level grade)</option>
+                </select>
+              )}
             </div>
           </div>
 

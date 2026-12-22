@@ -1,0 +1,75 @@
+name: Build DIY firmware (all targets)
+
+# Builds every board target in tools/targets.txt with tools/build.sh (the same command used in
+# Codespaces), runs the host unit tests and the Studio type check, and uploads the binaries.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-tests:
+    name: Host tests (tilt EKF, IMU parsers, NMEA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run host tests
+        run: tools/tilt_host_test/run.sh
+
+  studio:
+    name: Studio web app (type check + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  firmware:
+    name: Firmware ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - sparkfun-rtk
+          - sparkfun-bluesmirf-v2
+          - esp32-devkitc
+          - esp32-wrover-devkit-16mb
+          - cyd-esp32-2432s028
+          - esp32-s3-devkitc-1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Arduino core and libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+            ~/.local/bin/arduino-cli
+          key: arduino-esp32-3.0.7-${{ hashFiles('tools/setup-toolchain.sh') }}
+      - name: Install toolchain (arduino-cli, esp32 core 3.0.7, pinned libraries, patches)
+        run: tools/setup-toolchain.sh
+      - name: Build
+        run: tools/build.sh ${{ matrix.target }}
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.target }}
+          path: |
+            build/${{ matrix.target }}/*.bin
+            build/${{ matrix.target }}/FLASHING.txt
+          retention-days: 30

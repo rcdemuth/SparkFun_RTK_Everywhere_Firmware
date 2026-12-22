@@ -1,6 +1,72 @@
 import { BoardDefinition } from '../types/config';
 
 export const BOARDS: BoardDefinition[] = [
+  // --- Added 2026-12-22 (DIY builder fork): verified pin plans, see docs/hardware/PINOUTS.md ---
+  {
+    id: 'sparkfun-bluesmirf-v2',
+    name: 'SparkFun BlueSMiRF v2 (ESP32-PICO-MINI-02)',
+    family: 'esp32',
+    flashSizeMB: 8,
+    psramMB: 2,
+    hasBluetoothClassic: true,
+    hasBLE: true,
+    hasWiFi: true,
+    hasLoRa: false,
+    hasDisplay: false,
+    displayType: 'none',
+    hasMicroSD: false,
+    hasBatteryMgmt: false,
+    defaultPins: {
+      gnssTx: 22, // RTS pad (direct GPIO, 3.3 V), flow control off
+      gnssRx: 19, // CTS pad (direct GPIO, external pull-up)
+      gnssReset: -1,
+      gnssPps: -1,
+      i2cSda: -1,
+      i2cScl: -1,
+      ledStatus: 13, // Green CONNECT LED (red STATUS LED is GPIO8)
+      btnUser: 0, // PAIR button
+    },
+    notes: 'Bluetooth Classic SPP + BLE bridge with 8 MB flash and 2 MB PSRAM. Only TX/RX/CTS/RTS are broken out: GNSS on the RTS/CTS pads, console on TX/RX. Use a receiver with built-in tilt (UM981S) or no IMU. Firmware target: sparkfun-bluesmirf-v2.',
+    recommendedRole: 'rover',
+    costRangeUSD: '$24.95 (SparkFun WRL-24113, prior research 2026-12-21)',
+    pros: ['Classic SPP for Android GIS apps', 'OTA updates (8 MB flash)', 'Tiny, level-shifted header'],
+    cons: ['Only one spare UART worth of pins', 'No I2C, display or battery ADC'],
+  },
+  {
+    id: 'esp32-s3-devkitc-1',
+    name: 'Espressif ESP32-S3-DevKitC-1 N16R8 / N8R8 (and YD-ESP32-S3 dual USB-C clones)',
+    family: 'esp32-s3',
+    flashSizeMB: 16,
+    psramMB: 8,
+    hasBluetoothClassic: false,
+    hasBLE: true,
+    hasWiFi: true,
+    hasLoRa: false,
+    hasDisplay: false,
+    displayType: 'none',
+    hasMicroSD: false,
+    hasBatteryMgmt: false,
+    batteryAdcPin: 7,
+    defaultPins: {
+      gnssTx: 17,
+      gnssRx: 18,
+      gnssReset: 15,
+      gnssPps: 16,
+      i2cSda: 8,
+      i2cScl: 9,
+      spiMosi: 11,
+      spiMiso: 13,
+      spiSclk: 12,
+      sdCs: 39,
+      ledStatus: 42,
+      btnUser: 1,
+    },
+    notes: 'BLE only (the S3 has no Bluetooth Classic): use SW Maps / QField with BLE. GPIO35-37 are taken by octal PSRAM on R8 parts. Firmware target: esp32-s3-devkitc-1.',
+    recommendedRole: 'both',
+    costRangeUSD: '$10 - $18 (clones); Adafruit 5336 N8R8 $17.50 (prior research)',
+    pros: ['Plenty of free GPIO for GNSS + IMU + I2C + SD', '16 MB flash: full features and OTA'],
+    cons: ['No Bluetooth Classic SPP'],
+  },
   // --- USER ORIGINAL LIST (16 BOARDS) ---
   {
     id: 'cyd-esp32-2432s028',
@@ -24,8 +90,8 @@ export const BOARDS: BoardDefinition[] = [
       gnssRx: 22, // Connector CN1 / P3
       gnssReset: -1, // Unassigned / Optional external
       gnssPps: 35, // Connector P1 / CN2 (Input-only GPIO 35 is ideal for PPS)
-      i2cSda: 25, // Extended IO Header (isolated from UART)
-      i2cScl: 26, // Extended IO Header (isolated from UART)
+      i2cSda: -1, // 2026-12-22 fix: GPIO25 is the XPT2046 touch CLK and GPIO26 the speaker amp. For I2C use 23/18 (gives up microSD)
+      i2cScl: -1,
       displayCs: 15,
       displayDc: 2,
       displayRst: -1,
@@ -204,7 +270,7 @@ export const BOARDS: BoardDefinition[] = [
       gnssTx: 17,
       gnssRx: 16,
       gnssReset: 4,
-      gnssPps: 15,
+      gnssPps: 34, // 2026-12-22 fix: GPIO15 is a strapping pin; 34 is input-only, ideal for PPS
       i2cSda: 21,
       i2cScl: 22,
       ledStatus: 2,

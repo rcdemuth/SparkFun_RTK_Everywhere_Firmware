@@ -1,0 +1,29 @@
+{
+  "name": "RTK Everywhere DIY builder",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "20" },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "postCreateCommand": "tools/setup-toolchain.sh && npm ci",
+  "containerEnv": { "PATH": "/home/vscode/.local/bin:${containerEnv:PATH}" },
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "RTK Firmware Studio (npm run dev)" } },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools",
+        "ms-python.python",
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss"
+      ],
+      "settings": {
+        "files.associations": { "*.ino": "cpp" }
+      }
+    },
+    "codespaces": {
+      "openFiles": ["docs/BUILDING.md"]
+    }
+  }
+}

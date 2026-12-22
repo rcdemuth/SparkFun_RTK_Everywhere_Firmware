@@ -1,3 +1,29 @@
+DIY RTK Surveyor Builder (fork of SparkFun RTK Everywhere)
+===========================================================
+
+This fork runs SparkFun's RTK Everywhere firmware (synced to **v3.5**) on low-cost DIY hardware. You can pick an ESP32 board, GNSS receiver, IMU, display and battery parts, set every pin in a web GUI, and get real GNSS+IMU tilt compensation from cheap sensors. Stock SparkFun hardware still works.
+
+* **Boards (CI-built):** SparkFun BlueSMiRF v2, ESP32-DevKitC, ESP32-WROVER 16 MB, Cheap Yellow Display, ESP32-S3-DevKitC-1. Any other board in `tools/boards.json` builds with `tools/build.sh <board id>`.
+* **Receivers:**
+  * Auto-detected: Quectel LG290P (Waveshare and others), Unicore UM980/UM981S/UM982/UM960, u-blox ZED-F9P/ZED-X20P.
+  * Chosen in settings: Bynav and WitMotion WTRTK-M, ComNav/SinoGNSS, Allystar, SkyTraq, Quectel LC29H, any NMEA receiver.
+* **Tilt:**
+  * UM981S built-in tilt, or the FMI IM19.
+  * A 12-state EKF on the ESP32 for low-cost IMUs (Hipnuc, WitMotion, ST ISM330DHCX/LSM6DSV16X, TDK ICM-42688-P, BNO085, Yesense), with rock-to-align or dual-antenna heading.
+  * Pole-tip lat/lon/height is written into the NMEA before Bluetooth.
+* **Two web GUIs:** the **RTK Firmware Studio** (design, pins, cloud build, browser flasher; GitHub Pages) and the on-device **Web Config** (new *DIY Hardware* card).
+
+Start here: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/BUILDING.md](docs/BUILDING.md) · [docs/hardware/SUMMARY.md](docs/hardware/SUMMARY.md) · [docs/TILT.md](docs/TILT.md) · [docs/UPSTREAMS.md](docs/UPSTREAMS.md) · [docs/FIXES.md](docs/FIXES.md) · [docs/FIRMWARE_UPDATES.md](docs/FIRMWARE_UPDATES.md)
+
+```bash
+tools/setup-toolchain.sh        # once (Codespaces does this for you)
+tools/build.sh esp32-devkitc    # -> build/esp32-devkitc/*_merged_flash_at_0x0.bin, flash at 0x0
+```
+
+Firmware updates come from this repository's releases (`firmware-binaries` branch), not from SparkFun.
+
+---
+
 SparkFun RTK Everywhere Firmware
 ===========================================================
 
