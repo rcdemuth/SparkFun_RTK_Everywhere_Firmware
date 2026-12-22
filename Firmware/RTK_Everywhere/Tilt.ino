@@ -1233,6 +1233,12 @@ void imuReset()
         delay(50);
         gpioExpanderImuBoot();
     }
+    else if (productVariant == RTK_DIY)
+    {
+        gpioGnssReset(); // DIY: only if a GNSS/IMU reset pin is wired
+        delay(50);
+        gpioGnssBoot();
+    }
     else
         systemPrintln("Uncaught imuReset()");
 }

@@ -17,7 +17,7 @@ void menuPorts()
         menuPortsUsb();
     }
     else if ((productVariant == RTK_EVK) || (productVariant == RTK_POSTCARD)
-             || (productVariant == RTK_FACET_FP))
+             || (productVariant == RTK_FACET_FP) || (productVariant == RTK_DIY))
     {
         // RTK EVK, Postcard, Facet FP
         menuPortsNoMux();

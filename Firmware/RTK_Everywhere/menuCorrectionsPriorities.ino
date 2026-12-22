@@ -857,6 +857,8 @@ uint8_t getGnssExternalCorrectionsPort()
             // Not really used at this time but available for configuration
             radioUart = 1;
         }
+        else if (productVariant == RTK_DIY)
+            radioUart = settings.diyGnssRadioUart; // DIY: 0 = no radio wired
         else
             systemPrintln("getGnssExternalCorrectionsPort: Uncaught LG290P platform");
     }
@@ -872,6 +874,8 @@ uint8_t getGnssExternalCorrectionsPort()
             // COM2 of the GNSS is connected to the Radio port
             radioUart = 2;
         }
+        else if (productVariant == RTK_DIY)
+            radioUart = settings.diyGnssRadioUart;
         else
             systemPrintln("getGnssExternalCorrectionsPort: Uncaught mosaicX5 platform");
     }
@@ -882,6 +886,8 @@ uint8_t getGnssExternalCorrectionsPort()
             // UART3 of the GNSS is connected to ESP32. ESP32 provides corrections
             radioUart = 3;
         }
+        else if (productVariant == RTK_DIY)
+            radioUart = settings.diyGnssRadioUart;
         else
             systemPrintln("getGnssExternalCorrectionsPort: Uncaught UM980 platform");
     }
@@ -897,6 +903,8 @@ uint8_t getGnssExternalCorrectionsPort()
             // UART2 of the GNSS is accessible via the IO screw terminals
             radioUart = 2;
         }
+        else if (productVariant == RTK_DIY)
+            radioUart = settings.diyGnssRadioUart;
         else
             systemPrintln("getGnssExternalCorrectionsPort: Uncaught ZED platform");
     }

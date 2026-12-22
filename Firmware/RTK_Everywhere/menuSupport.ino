@@ -330,6 +330,15 @@ void checkGNSSArrayDefaults(Settings *settingsToCheck, bool recordDefaults)
                 // defaultsApplied = true; Nope!
                 settings.enableExtCorrRadio = false; // GNSS UART1 isn't really accessible
             }
+            else if (productVariant == RTK_DIY)
+            {
+                // DIY builder: only when the user wired a radio to a receiver UART
+                if (lg290pFirmwareVersionInt != 0)
+                {
+                    defaultsApplied = true;
+                    settings.enableExtCorrRadio = (settings.diyGnssRadioUart != 0) && (lg290pFirmwareVersionInt >= 201);
+                }
+            }
             else
             {
                 settings.enableExtCorrRadio = false;

@@ -3554,6 +3554,8 @@ bool lg290pIsPresentOnFacetFP()
 
     // LG290P communicates at 460800bps.
     uint32_t platformGnssCommunicationRate = 115200 * 4;
+    if ((productVariant == RTK_DIY) && settings.diyGnssBaud)
+        platformGnssCommunicationRate = settings.diyGnssBaud; // DIY: module already set to another rate
 
     serialTestGNSS.begin(platformGnssCommunicationRate, SERIAL_8N1, pin_GnssUart_RX, pin_GnssUart_TX);
 

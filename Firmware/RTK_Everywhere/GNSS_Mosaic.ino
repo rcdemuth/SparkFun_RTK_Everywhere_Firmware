@@ -300,7 +300,7 @@ void GNSS_MOSAIC::begin()
         else
             systemPrintln("GNSS mosaic-X5 offline!");
     }
-    else if (productVariant == RTK_FACET_FP)
+    else if ((productVariant == RTK_FACET_FP) || (productVariant == RTK_DIY)) // DIY: ESP32 on COM1, as on the FP
     {
         if (serialGNSS == nullptr)
         {
@@ -496,7 +496,7 @@ bool GNSS_MOSAIC::comPortRefresh()
             return sendWithResponse(serial2GNSS, "SSSSSSSSSSSSSSSSSSSS\n\r", "COM4>"); // Send escape sequence
         }
     }
-    else if (productVariant == RTK_FACET_FP)
+    else if ((productVariant == RTK_FACET_FP) || (productVariant == RTK_DIY)) // DIY: ESP32 on COM1, as on the FP
     {
         if (serialGNSS)
         {
@@ -3266,7 +3266,7 @@ bool GNSS_MOSAIC::isPresent()
         // platform needs longer per-attempt timeouts
         return isPresentOnSerial(serial2GNSS, "sdio,COM4,CMD,SBF\n\r", "DataInOut", "COM4>", 25, false, 2000, 500);
     }
-    else if (productVariant == RTK_FACET_FP)
+    else if ((productVariant == RTK_FACET_FP) || (productVariant == RTK_DIY)) // DIY: ESP32 on COM1, as on the FP
     {
         // Set COM1 to: auto input, RTCMv3+SBF+NMEA+Encapsulate output
         // See comment above - no soft reset here either, the module is already known to be a mosaic-X5

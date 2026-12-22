@@ -1741,6 +1741,11 @@ void beginSystemState()
         // Return to either Base or Rover Not Started. The last state previous to power down.
         systemState = settings.lastState;
     }
+    else if (productVariant == RTK_DIY)
+    {
+        // DIY builder: return to the last Rover / Base state
+        systemState = settings.lastState;
+    }
     else
     {
         systemPrintf("beginSystemState: Unknown product variant: %d\r\n", productVariant);
@@ -1966,6 +1971,17 @@ void beginI2CTask()
 
     // Allocate the I2C objects
     allocateI2C();
+
+    // DIY builder: no I2C pins (BlueSMiRF, CYD without rework). Do not start the I2C task: it would end
+    // before this function sees it start, and the wait loop below would never exit.
+    if ((productVariant == RTK_DIY) && (pin_I2C0_SDA == PIN_UNDEFINED || pin_I2C0_SCL == PIN_UNDEFINED))
+    {
+        systemPrintln("DIY: no I2C pins assigned, I2C devices disabled");
+        present.display_i2c0 = false;
+        present.display_type = DISPLAY_MAX_NONE;
+        online.i2c = false;
+        return;
+    }
 
     if ((present.display_i2c0 == true) && (present.display_i2c1 == true))
         reportFatalError("Displays on both i2c_0 and i2c_1");
