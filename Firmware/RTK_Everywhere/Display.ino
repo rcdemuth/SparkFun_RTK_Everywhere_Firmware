@@ -709,7 +709,7 @@ void beginDisplay(TwoWire *i2cBus)
 
     if (present.display_type == DISPLAY_64x48)
     {
-        i2cAddress = kOLEDMicroDefaultAddress;
+        i2cAddress = diyDisplayI2cAddress(kOLEDMicroDefaultAddress); // DIY builder: user address, if set
         if (theDisplay == nullptr)
             theDisplay = new HYBRID_DISPLAY(true);
         if (!theDisplay)
@@ -734,6 +734,7 @@ void beginDisplay(TwoWire *i2cBus)
 
         if (productVariant == RTK_FACET_FP)
             i2cAddress = 0x3C;
+        i2cAddress = diyDisplayI2cAddress(i2cAddress); // DIY builder: generic SSD1306 modules sit at 0x3C
 
         if (theDisplay == nullptr)
             theDisplay = new HYBRID_DISPLAY(true);

@@ -1,4 +1,4 @@
-// Host tests for src/DiyTilt/NmeaTap.h using example sentences from the manuals.
+// Host tests for DiyRtkCore/src/NmeaTap.h using example sentences from the manuals.
 #include "NmeaTap.h"
 #include <cmath>
 #include <cstdio>

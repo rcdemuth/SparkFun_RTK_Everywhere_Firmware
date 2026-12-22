@@ -73,7 +73,9 @@ See [PINOUTS.md](PINOUTS.md).
 | **BlueSMiRF v2** | Classic SPP + BLE with OTA. Only one spare UART of pins: GNSS on RTS/CTS. Pair it with a UM981S for tilt. |
 | **ESP32-DevKitC** | Cheapest full DIY rover with Classic SPP: GNSS + IMU UART + I2C + battery ADC. 4 MB means no OTA. |
 | **ESP32-S3-DevKitC-1 N16R8** | Most GPIO, all features, OTA. **BLE only.** |
-| **CYD** | Display board with Classic SPP. Only IO22/IO27/IO35 are free. The TFT is not driven by the firmware yet. |
+| **CYD** (2.8 in and 3.5 in) | Display board with Classic SPP. Only IO22/IO27/IO35 (2.8) or IO22/IO21/IO35 (3.5) are free. The TFT, touch, RGB LED and speaker are driven by the firmware. |
+
+All 21 RTK Everywhere boards and 11 RTK Lite targets, with what each one's own hardware does: [../ARCHITECTURE.md](../ARCHITECTURE.md) §3.2 and [../HARDWARE_INVENTORY.md](../HARDWARE_INVENTORY.md). Memory per board: [../MEMORY.md](../MEMORY.md).
 
 ## 4. Off-the-shelf parts (details and links in [PARTS_LIST.md](PARTS_LIST.md))
 

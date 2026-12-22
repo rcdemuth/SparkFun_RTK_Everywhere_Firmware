@@ -44,6 +44,13 @@ import {
   RESISTOR_GUIDELINES,
 } from '../data/accessories';
 import {
+  FW_STRIP_TYPES,
+  LED_FUNCTION_TO_FW,
+  STRIP_PROTOCOL_TO_FW,
+  SWITCH_FUNCTION_TO_FW,
+  getFirmwareBoard,
+} from '../data/firmware';
+import {
   allocateNextFreePin,
   getAllUsedPinsSet,
   getAllUsedPinsDetailed,
@@ -174,6 +181,41 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
   };
 
   const [pinOptimizationNotice, setPinOptimizationNotice] = useState<string | null>(null);
+
+  // Where each switch / LED lands in the firmware (Firmware/libraries/DiyRtkCore/src/DiyTypes.h):
+  // RTK Everywhere has 4 buttons (DIY_PIN_BTN0-3), 4 LEDs (DIY_PIN_LED0-3) and one addressable strip;
+  // RTK Lite has 2 buttons, the status LED and a NeoPixel (AT-PinButton / PinButton2 / PinStatusLed / PinNeoPixel).
+  const isLite = getFirmwareBoard(selectedBoard.id)?.tier === 'lite';
+  const switchSlot = (index: number): string | null =>
+    isLite
+      ? index === 0
+        ? 'RTK Lite button (AT-PinButton)'
+        : index === 1
+        ? 'RTK Lite button 2 (AT-PinButton2)'
+        : null
+      : index < 4
+      ? `Firmware button ${index + 1} (DIY_PIN_BTN${index})`
+      : null;
+  const ledSlot = (led: LedItemConfig): string | null => {
+    if (led.type === 'addressable_strip') {
+      const first = leds.find((l) => l.type === 'addressable_strip');
+      if (first?.id !== led.id) return null;
+      return isLite ? 'RTK Lite NeoPixel (AT-PinNeoPixel)' : 'Firmware LED strip (DIY_PIN_STRIP_DATA)';
+    }
+    const i = leds.filter((l) => l.type !== 'addressable_strip').findIndex((l) => l.id === led.id);
+    if (isLite) return i === 0 ? 'RTK Lite status LED (AT-PinStatusLed)' : null;
+    return i >= 0 && i < 4 ? `Firmware LED ${i + 1} (DIY_PIN_LED${i})` : null;
+  };
+  const slotBadge = (slot: string | null) => (
+    <span
+      className={`px-2 py-0.5 rounded font-mono text-[10px] border ${
+        slot ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800' : 'bg-slate-900 text-slate-500 border-slate-800'
+      }`}
+      title={slot ? 'Written to the firmware configuration' : 'The firmware has no free input / output for this item'}
+    >
+      {slot ?? 'Not written (firmware slots full)'}
+    </span>
+  );
 
   // Auto-resolve all accessories across the system
   const handleAutoResolveAccessories = () => {
@@ -580,7 +622,8 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                         />
                       </div>
 
-                      <div className="flex items-center space-x-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {slotBadge(switchSlot(index))}
                         <span className="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800 uppercase">
                           {sw.poleType}
                         </span>
@@ -692,8 +735,8 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                       <div className="sm:col-span-2">
                         <label className="text-slate-400 text-[11px] block mb-1 flex items-center justify-between">
                           <span>Assigned Firmware Function</span>
-                          <span className="text-[10px] text-cyan-400 font-normal">
-                            SparkFun RTK Surveyor Compatible
+                          <span className="text-[10px] text-cyan-400 font-normal font-mono">
+                            DIY_BUTTON_FUNC #{SWITCH_FUNCTION_TO_FW[sw.function]}
                           </span>
                         </label>
                         <select
@@ -707,7 +750,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                         >
                           {SWITCH_FUNCTIONS.map((fn) => (
                             <option key={fn.id} value={fn.id}>
-                              [{fn.category}] {fn.name}
+                              #{SWITCH_FUNCTION_TO_FW[fn.id]} [{fn.category}] {fn.name}
                             </option>
                           ))}
                         </select>
@@ -960,7 +1003,8 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                         />
                       </div>
 
-                      <div className="flex items-center space-x-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {slotBadge(ledSlot(led))}
                         <span
                           className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] border uppercase ${getColorBadge(
                             led.color
@@ -974,7 +1018,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                             : led.type === 'rgb_discrete'
                             ? '4-Pin RGB'
                             : led.type === 'addressable_strip'
-                            ? `WS2812B (${led.stripPixelCount ?? 8} px)`
+                            ? `${(led.stripProtocol ?? 'ws2812b').toUpperCase()} (${led.stripPixelCount ?? 8} px)`
                             : '12V MOSFET Strip'}
                         </span>
                         <button
@@ -1010,7 +1054,7 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                         >
                           <option value="discrete_single">Standard Single-Color LED</option>
                           <option value="rgb_discrete">RGB 4-Pin LED (Common Cathode/Anode)</option>
-                          <option value="addressable_strip">WS2812B / NeoPixel Digital Strip</option>
+                          <option value="addressable_strip">Addressable strip (WS2812B / SK6812 / APA102)</option>
                           <option value="single_color_strip">12V / 5V MOSFET Driven LED Strip</option>
                         </select>
                       </div>
@@ -1042,8 +1086,11 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
 
                       {/* 3. Function Selector */}
                       <div className="md:col-span-2">
-                        <label className="text-slate-400 text-[11px] block mb-1">
-                          Signaled Function
+                        <label className="text-slate-400 text-[11px] block mb-1 flex items-center justify-between">
+                          <span>Signaled Function</span>
+                          <span className="text-[10px] text-amber-400 font-mono">
+                            DIY_LED_FUNC #{LED_FUNCTION_TO_FW[led.function]}
+                          </span>
                         </label>
                         <select
                           value={led.function}
@@ -1056,11 +1103,49 @@ export const SwitchesLedsEditor: React.FC<Props> = ({
                         >
                           {LED_FUNCTIONS.map((fn) => (
                             <option key={fn.id} value={fn.id}>
-                              {fn.name}
+                              #{LED_FUNCTION_TO_FW[fn.id]} {fn.name}
                             </option>
                           ))}
                         </select>
                       </div>
+                    </div>
+
+                    {/* Firmware drive options: strip protocol (DIY_STRIP_TYPE_e) or LED polarity */}
+                    <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                      {led.type === 'addressable_strip' ? (
+                        <label className="flex items-center gap-2 text-slate-400">
+                          <span>Strip protocol</span>
+                          <select
+                            value={led.stripProtocol ?? 'ws2812b'}
+                            onChange={(e) => {
+                              const updated = [...leds];
+                              updated[index].stripProtocol = e.target.value as LedItemConfig['stripProtocol'];
+                              updateLeds(updated);
+                            }}
+                            className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-mono text-xs"
+                          >
+                            {(Object.keys(STRIP_PROTOCOL_TO_FW) as NonNullable<LedItemConfig['stripProtocol']>[]).map((k) => (
+                              <option key={k} value={k}>
+                                #{STRIP_PROTOCOL_TO_FW[k]} {FW_STRIP_TYPES[STRIP_PROTOCOL_TO_FW[k]].label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : (
+                        <label className="flex items-center gap-2 text-slate-400 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!led.activeHigh}
+                            onChange={(e) => {
+                              const updated = [...leds];
+                              updated[index].activeHigh = !e.target.checked;
+                              updateLeds(updated);
+                            }}
+                            className="accent-amber-500"
+                          />
+                          <span>Active low (LED lights when the GPIO is low; DIY_HW_LED_ACTIVE_LOW_MASK)</span>
+                        </label>
+                      )}
                     </div>
 
                     {/* Blink Patterns & Status Description */}

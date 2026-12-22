@@ -14,6 +14,7 @@ The ESP32 computes the pole-tip position and writes it into the GGA, GNS, RMC an
 | DIY Hardware | IMU mount roll / pitch / yaw | 0/0/0 = IMU board flat, component side up, X arrow toward the front mark |
 | DIY Hardware | Heading source (`diyHeadingSource`) | Auto, GNSS motion only, dual-antenna only |
 | DIY Hardware | Maximum tilt (`diyTiltMaxDeg`) | No correction above this (default 30°) |
+| DIY Hardware | Accelerometer bias / scale X Y Z | Set by the 6-position calibration |
 
 ## Three ways to get tilt
 
@@ -21,7 +22,9 @@ The ESP32 computes the pole-tip position and writes it into the GGA, GNS, RMC an
 |---|---|---|---|
 | **Receiver internal** (`diyImuType` 2) | Unicore **UM981S** board ($166-$223 on AliExpress, 2026-12-22) | Inside the UM981S | Commands from Unicore's UM981S Tilt Compensation Instructions R1.1. The firmware sends `CONFIG INS SLANTMEAS`, `CONFIG ANTENNADELTAHEN <pole>`, `SLANTSTATUSA 1` and `SLANTAPA ONCHANGED` at power-up and again whenever SLANTAPA stops. It splices the SLANTAPA tip position. |
 | **FMI IM19** (`diyImuType` 1) | IM19 module ($199.95 SparkFun breakout) | Inside the IM19 | Upstream Tilt.ino. Wire it as on the Torch / Facet FP: receiver second UART → IM19 UART2, IM19 UART1 → ESP32 IMU pins, PPS → IM19. |
-| **ESP32 EKF** (`diyImuType` 3-9) | Low-cost IMU: Hipnuc CH040/HI12, WitMotion HWT901B, ST ISM330DHCX / LSM6DSV16X, TDK ICM-42688-P, Yesense YIS130, BNO085 | RTK motion while rocking the pole; dual-antenna receivers; course over ground | New. `DiyTilt.ino` + `src/DiyTilt/PoleTiltEkf.h` |
+| **ESP32 EKF** (`diyImuType` 3-12) | Low-cost IMU: Hipnuc CH040/HI12, WitMotion HWT901B, ST ISM330DHCX / LSM6DSV16X, TDK ICM-42688-P and ICM-20948, Yesense YIS130, BNO085/086 (UART-RVC or I2C), MPU-6050/6500/9250 | RTK motion while rocking the pole; dual-antenna receivers; course over ground | `DiyTilt.ino` + `Firmware/libraries/DiyRtkCore/src/PoleTiltEkf.h`, `ImuI2c.h`, `ImuParsers.h`. RTK Lite runs the same filter (`LiteTilt.cpp`). |
+
+Both the receiver-internal path (UM981S) and the low-cost IMU path are first-class: the same settings, the same NMEA splice, the same status on the screen and in Web Config.
 
 ## The ESP32 EKF
 
@@ -66,5 +69,6 @@ See hardware/IMU_COMPARISON.md. Short version:
 
 - No IMU-to-GNSS time synchronisation beyond arrival time. PPS-based sync like the IM19's is future work. Rock the pole slowly (about 1 Hz).
 - No magnetometer heading (steel poles and vehicles disturb it).
-- There is no in-firmware 6-position accelerometer calibration yet. Use the IMU vendor's tool, or mount the IMU carefully level.
+- The 6-position accelerometer calibration is in the serial System menu → `w` → "Accelerometer 6-position calibration". Rest the IMU on each face in turn; the firmware stores a bias and scale per axis (`diyAccelBias*`, `diyAccelScale*`) and applies them before the filter. Worth doing for every MEMS IMU (the ISM330DHCX's ±10 mg offset alone is about 0.57° of tilt).
+- The screen menu (or a button set to "Restart tilt alignment") restarts the hold-still / rock sequence.
 - Dual-antenna heading assumes the baseline lies along the front mark (adjust with `diyImuMountYaw`).

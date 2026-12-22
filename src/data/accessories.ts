@@ -643,6 +643,31 @@ export const LED_FUNCTIONS: LedFunctionDef[] = [
     },
     sparkfunRef: 'RTK Everywhere WiFi.ino',
   },
+  // ---- Added 2026-12-22: the remaining DIY_LED_FUNC_e values (DiyTypes.h) ----
+  {
+    id: 'custom',
+    name: 'Heartbeat (firmware alive)',
+    defaultColor: 'white',
+    description: 'Short blink every second while the firmware runs. Useful on boards with a single user LED.',
+    patterns: {
+      idle: 'Short blink (1 Hz): firmware running',
+      active: 'Short blink (1 Hz): firmware running',
+      alert: 'OFF / stuck: firmware halted',
+    },
+    sparkfunRef: 'DIY firmware DIY_LED_CUSTOM_HEARTBEAT',
+  },
+  {
+    id: 'tilt_status',
+    name: 'Tilt Compensation Status',
+    defaultColor: 'green',
+    description: 'Shows the pole-tilt engine state: aligning after start-up, then ready when tilt compensation is applied to the output position.',
+    patterns: {
+      idle: 'OFF: tilt compensation disabled',
+      active: 'Solid ON: tilt aligned, compensated position output',
+      alert: 'Blink: aligning (hold still, then rock the pole)',
+    },
+    sparkfunRef: 'DIY firmware DIY_LED_TILT_STATUS',
+  },
 ];
 
 // -------------------------------------------------------------

@@ -1,26 +1,30 @@
 DIY RTK Surveyor Builder (fork of SparkFun RTK Everywhere)
 ===========================================================
 
-This fork runs SparkFun's RTK Everywhere firmware (synced to **v3.5**) on low-cost DIY hardware. You can pick an ESP32 board, GNSS receiver, IMU, display and battery parts, set every pin in a web GUI, and get real GNSS+IMU tilt compensation from cheap sensors. Stock SparkFun hardware still works.
+This fork runs SparkFun's RTK Everywhere firmware (synced to **v3.5**; this fork's version is **v3.5u**, "u" for universal) on low-cost DIY hardware. You pick a board, GNSS receiver, IMU, display, buttons, LEDs, LoRa radio and battery parts, set every pin in a web GUI, and get real GNSS+IMU tilt compensation from cheap sensors. Stock SparkFun hardware still works.
 
-* **Boards (CI-built):** SparkFun BlueSMiRF v2, ESP32-DevKitC, ESP32-WROVER 16 MB, Cheap Yellow Display, ESP32-S3-DevKitC-1. Any other board in `tools/boards.json` builds with `tools/build.sh <board id>`.
+* **Boards (all built in CI):**
+  * **RTK Everywhere (full firmware):** 21 ESP32 / ESP32-S3 boards, among them the BlueSMiRF v2, DevKitC, WROVER, CYD 2.8 and 3.5, ESP32-S3-DevKitC-1, AI-S3, S3 SuperMini, T-Display-S3, Heltec WiFi LoRa 32 V3 and Wireless Paper, ESP32 Lite, LoRa32 V2.1, LOLIN S3 Pro, ES3C28P, TENSTAR T-Display, T-Beam Supreme, XIAO S3, M5Stack CoreS3 and Core2, and Feather S3.
+  * **RTK Lite (lighter firmware):** ESP32-C3 / C6 boards, Raspberry Pi Pico / Pico W / Pico 2 W and LilyGO T-Echo.
+* **Board hardware:** the board's own screen (TFT, OLED, e-paper or LCD), touch, buttons, encoder, keypad, LEDs and LED strips, LoRa radio and power chip are driven by the firmware.
 * **Receivers:**
   * Auto-detected: Quectel LG290P (Waveshare and others), Unicore UM980/UM981S/UM982/UM960, u-blox ZED-F9P/ZED-X20P.
-  * Chosen in settings: Bynav and WitMotion WTRTK-M, ComNav/SinoGNSS, Allystar, SkyTraq, Quectel LC29H, any NMEA receiver.
+  * Chosen in settings: Bynav and WitMotion WTRTK-M, ComNav/SinoGNSS, Allystar, SkyTraq, NavSpark, Quectel LC29H / LG69T, ST Teseo, ICOE CM260R, any NMEA receiver.
 * **Tilt:**
   * UM981S built-in tilt, or the FMI IM19.
-  * A 12-state EKF on the ESP32 for low-cost IMUs (Hipnuc, WitMotion, ST ISM330DHCX/LSM6DSV16X, TDK ICM-42688-P, BNO085, Yesense), with rock-to-align or dual-antenna heading.
+  * A 12-state EKF on the ESP32 for low-cost IMUs (Hipnuc, WitMotion, ST ISM330DHCX/LSM6DSV16X, TDK ICM-42688-P/ICM-20948, BNO085, MPU-6050 family, Yesense), with rock-to-align or dual-antenna heading.
   * Pole-tip lat/lon/height is written into the NMEA before Bluetooth.
-* **Two web GUIs:** the **RTK Firmware Studio** (design, pins, cloud build, browser flasher; GitHub Pages) and the on-device **Web Config** (new *DIY Hardware* card).
+* **Two web GUIs:** the **RTK Firmware Studio** (design, pins, cloud build, browser flasher; GitHub Pages) and the on-device **Web Config** (*DIY Hardware* card).
 
-Start here: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/BUILDING.md](docs/BUILDING.md) · [docs/hardware/SUMMARY.md](docs/hardware/SUMMARY.md) · [docs/TILT.md](docs/TILT.md) · [docs/UPSTREAMS.md](docs/UPSTREAMS.md) · [docs/FIXES.md](docs/FIXES.md) · [docs/FIRMWARE_UPDATES.md](docs/FIRMWARE_UPDATES.md)
+Start here: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/HARDWARE_INVENTORY.md](docs/HARDWARE_INVENTORY.md) · [docs/MEMORY.md](docs/MEMORY.md) · [docs/RTK_LITE.md](docs/RTK_LITE.md) · [docs/BUILDING.md](docs/BUILDING.md) · [docs/hardware/SUMMARY.md](docs/hardware/SUMMARY.md) · [docs/TILT.md](docs/TILT.md) · [docs/UPSTREAMS.md](docs/UPSTREAMS.md) · [docs/FIXES.md](docs/FIXES.md) · [docs/FIRMWARE_UPDATES.md](docs/FIRMWARE_UPDATES.md)
 
 ```bash
 tools/setup-toolchain.sh        # once (Codespaces does this for you)
 tools/build.sh esp32-devkitc    # -> build/esp32-devkitc/*_merged_flash_at_0x0.bin, flash at 0x0
+tools/build_lite.sh raspberry-pi-pico-w   # RTK Lite -> build/lite/raspberry-pi-pico-w/*.uf2
 ```
 
-Firmware updates come from this repository's releases (`firmware-binaries` branch), not from SparkFun.
+Firmware updates come from this repository's releases (`firmware-binaries` branch), not from SparkFun. Nothing has been bench-tested on hardware yet.
 
 ---
 

@@ -174,6 +174,7 @@ void sendRTCMToConsumers()
 
         // LoRa
         loraProcessRTCM(dest, dataLength);
+        diyLoraProcessRTCM(dest, dataLength); // DIY builder LoRa link (no-op unless enabled)
 
         // ESP-NOW
         for (uint16_t x = 0; x < dataLength; x++)
@@ -223,7 +224,7 @@ bool baseBroadcastIsActive(BCAST_ID_T id)
         return (espNowIsPaired() || espNowIsBroadcasting());
 
     case BCAST_RADIO_LORA:
-        return (present.radio_lora && loraIsTransmitting());
+        return (present.radio_lora && loraIsTransmitting()) || diyLoraTransmitting();
 
     case BCAST_NTRIP_SERVER:
         for (int serverIndex = 0; serverIndex < NTRIP_SERVER_MAX; serverIndex++)

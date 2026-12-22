@@ -14,9 +14,20 @@ import {
   RotateCw,
   Grid,
 } from 'lucide-react';
-import { SystemConfiguration, AddonScreenType, BoardDefinition } from '../types/config';
+import { SystemConfiguration, AddonScreenType, BoardDefinition, FirmwareHwConfig, ExternalLoraConfig } from '../types/config';
 import { ADDON_SCREENS, LORA_MODULES } from '../data/accessories';
+import {
+  ADDON_SCREEN_TO_FW,
+  FW_DISPLAY_KIND,
+  FW_DISPLAY_TYPES,
+  FW_HW_SETTINGS,
+  FW_LORA_TYPES,
+  LORA_CHIP_TO_FW,
+  firmwareHwDefaults,
+  getFirmwareBoard,
+} from '../data/firmware';
 import { SwitchesLedsEditor } from './SwitchesLedsEditor';
+import { FirmwareHardwareEditor } from './FirmwareHardwareEditor';
 
 interface Props {
   selectedBoard: BoardDefinition;
@@ -38,22 +49,64 @@ export const AddonAccessoriesEditor: React.FC<Props> = ({
   const selectedLoraOpt =
     LORA_MODULES.find((l) => l.chip === config.addons.lora.chip) || LORA_MODULES[0];
 
+  // Firmware DIY Hardware settings of this board (display / LoRa choices follow the add-on cards)
+  const fwBoard = getFirmwareBoard(selectedBoard.id);
+  const boardHw = (key: string) => fwBoard?.hw[key] ?? FW_HW_SETTINGS.find((s) => s.key === key)?.fallback ?? 0;
+  const withFirmwareHw = (patch: Record<string, number | boolean>): FirmwareHwConfig => {
+    const base =
+      config.firmwareHw && fwBoard && config.firmwareHw.boardId === fwBoard.id
+        ? config.firmwareHw
+        : firmwareHwDefaults(selectedBoard.id);
+    return { ...base, hw: { ...base.hw, ...patch } };
+  };
+  const parseAddr = (a: string) => parseInt(a, a.toLowerCase().startsWith('0x') ? 16 : 10) || 0;
+  const boardDisplay = Number(fwBoard?.hw.displayType ?? 0);
+  const boardLora = Number(fwBoard?.hw.loraType ?? 0);
+
   const handleScreenChange = (type: AddonScreenType) => {
     const opt = ADDON_SCREENS.find((s) => s.type === type);
     if (!opt) return;
+    // The firmware drives one display: the add-on replaces the board's own, 'none' restores it
+    const displayType = type === 'none' ? Number(boardHw('displayType')) : ADDON_SCREEN_TO_FW[type];
+    const kind = FW_DISPLAY_KIND[displayType];
+    const isI2c = type !== 'none' && (kind === 'oled_i2c' || kind === 'lcd_i2c');
+    const cur = config.addons.screen.i2cAddress || '0x3C';
+    const i2cAddress =
+      type === 'lcd1602_i2c' && /^0x3[cd]$/i.test(cur) ? '0x27' : type !== 'lcd1602_i2c' && /^0x(27|3f)$/i.test(cur) ? '0x3C' : cur;
+    const hwPatch: Record<string, number | boolean> =
+      type === 'none'
+        ? {
+            displayType,
+            displayRotation: boardHw('displayRotation'),
+            displayInvert: boardHw('displayInvert'),
+            displayI2cAddr: boardHw('displayI2cAddr'),
+            displayI2cBus: boardHw('displayI2cBus'),
+          }
+        : {
+            displayType,
+            displayRotation: 0,
+            displayInvert: false,
+            displayI2cAddr: isI2c ? parseAddr(i2cAddress) : 0,
+            displayI2cBus: 0,
+          };
+    const mainSda = config.pins.i2cSda >= 0 ? config.pins.i2cSda : undefined;
+    const mainScl = config.pins.i2cScl >= 0 ? config.pins.i2cScl : undefined;
 
     onChangeConfig({
       ...config,
+      firmwareHw: withFirmwareHw(hwPatch),
       addons: {
         ...config.addons,
         screen: {
           ...config.addons.screen,
           type,
           enabled: type !== 'none',
+          i2cAddress,
           pins: {
             ...config.addons.screen.pins,
-            sda: opt.defaultPins.sda ?? config.addons.screen.pins.sda,
-            scl: opt.defaultPins.scl ?? config.addons.screen.pins.scl,
+            // I2C screens share the main I2C bus (pin matrix) in the firmware
+            sda: (isI2c ? mainSda : undefined) ?? opt.defaultPins.sda ?? config.addons.screen.pins.sda,
+            scl: (isI2c ? mainScl : undefined) ?? opt.defaultPins.scl ?? config.addons.screen.pins.scl,
             cs: opt.defaultPins.cs ?? config.addons.screen.pins.cs,
             dc: opt.defaultPins.dc ?? config.addons.screen.pins.dc,
             rst: opt.defaultPins.rst ?? config.addons.screen.pins.rst,
@@ -88,6 +141,10 @@ export const AddonAccessoriesEditor: React.FC<Props> = ({
   const handleLoraToggle = (enabled: boolean) => {
     onChangeConfig({
       ...config,
+      // The firmware drives one LoRa radio: the external module replaces the board's own
+      firmwareHw: withFirmwareHw({
+        loraType: enabled ? LORA_CHIP_TO_FW[config.addons.lora.chip] : Number(boardHw('loraType')),
+      }),
       addons: {
         ...config.addons,
         lora: {
@@ -113,6 +170,9 @@ export const AddonAccessoriesEditor: React.FC<Props> = ({
           Expand your microcontroller with plug-in screens, rotary encoder dials, MicroSD card slots, and LoRa radios. Pins are dynamically checked for conflicts.
         </p>
       </div>
+
+      {/* 0. FIRMWARE DIY HARDWARE OF THE BOARD (display / touch / LoRa / power enums) */}
+      <FirmwareHardwareEditor selectedBoard={selectedBoard} config={config} onChangeConfig={onChangeConfig} />
 
       {/* 1. ADD-ON DISPLAY / SCREEN MODULE */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-md">
@@ -179,6 +239,14 @@ export const AddonAccessoriesEditor: React.FC<Props> = ({
                       <span className="px-1.5 py-0.5 rounded text-[9px] bg-slate-800 text-slate-300 font-mono">
                         {screen.driver}
                       </span>
+                      {screen.type !== 'none' && (
+                        <span
+                          className="px-1.5 py-0.5 rounded text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono"
+                          title={`Firmware display type (DiyTypes.h): ${FW_DISPLAY_TYPES[ADDON_SCREEN_TO_FW[screen.type]].label}`}
+                        >
+                          FW #{ADDON_SCREEN_TO_FW[screen.type]}
+                        </span>
+                      )}
                       {screen.hasEncoder && (
                         <span className="px-1.5 py-0.5 rounded text-[9px] bg-purple-950 text-purple-300 border border-purple-800 font-mono">
                           EC11 Dial
@@ -199,6 +267,13 @@ export const AddonAccessoriesEditor: React.FC<Props> = ({
                 );
               })}
             </div>
+
+            <p className="text-[11px] text-slate-400">
+              Firmware display driver: the card picks the default (FW #); any of the {FW_DISPLAY_TYPES.length} firmware display types
+              can be chosen in Firmware DIY Hardware above.
+              {boardDisplay > 0 &&
+                ` The firmware drives one display: an add-on replaces this board's ${FW_DISPLAY_TYPES[boardDisplay].label}.`}
+            </p>
 
             {/* Config details when a screen is active */}
             {config.addons.screen.enabled && (
@@ -226,6 +301,7 @@ export const AddonAccessoriesEditor: React.FC<Props> = ({
                               ...config.addons,
                               screen: { ...config.addons.screen, i2cAddress: e.target.value },
                             },
+                            firmwareHw: withFirmwareHw({ displayI2cAddr: parseAddr(e.target.value) }),
                           })
                         }
                         className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 font-mono text-xs"
@@ -798,6 +874,7 @@ export const AddonAccessoriesEditor: React.FC<Props> = ({
                 <span className="font-semibold text-white block">Enable External LoRa Radio Transceiver</span>
                 <span className="text-[11px] text-slate-400">
                   Enables RadioLib integration and dedicated FreeRTOS packet task
+                  {boardLora > 0 && ` (replaces this board's ${FW_LORA_TYPES[boardLora].label} in the firmware)`}
                 </span>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
@@ -823,6 +900,7 @@ export const AddonAccessoriesEditor: React.FC<Props> = ({
                         onClick={() =>
                           onChangeConfig({
                             ...config,
+                            firmwareHw: withFirmwareHw({ loraType: LORA_CHIP_TO_FW[mod.chip as ExternalLoraConfig['chip']] }),
                             addons: {
                               ...config.addons,
                               lora: {
@@ -855,6 +933,10 @@ export const AddonAccessoriesEditor: React.FC<Props> = ({
                           <span className="text-[10px] font-mono text-emerald-400">{mod.costRangeUSD}</span>
                         </div>
                         <div className="flex gap-1.5 text-[9px] font-mono text-slate-300 mb-1.5">
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+                            FW #{LORA_CHIP_TO_FW[mod.chip as ExternalLoraConfig['chip']]}{' '}
+                            {FW_LORA_TYPES[LORA_CHIP_TO_FW[mod.chip as ExternalLoraConfig['chip']]].label}
+                          </span>
                           <span className="px-1.5 py-0.5 rounded bg-slate-800">{mod.interface}</span>
                           <span className="px-1.5 py-0.5 rounded bg-slate-800">{mod.maxPower}</span>
                           <span className="px-1.5 py-0.5 rounded bg-slate-800">{mod.rangeKm}</span>

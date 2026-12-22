@@ -79,11 +79,22 @@ void firmwareMenu()
 // Given a char string, break into version number major/minor, year, month, day
 // Returns false if parsing failed
 //----------------------------------------
-bool firmwareVersionBreakIntoParts(char *version, int *versionNumberMajor, int *versionNumberMinor,
+bool firmwareVersionBreakIntoParts(char *versionIn, int *versionNumberMajor, int *versionNumberMinor,
                                    int *patch, int *revision, int *year, int *month, int *day)
 {
     char monthStr[20];
     int placed;
+
+    // DIY fork: drop the "u" (universal) suffix that follows the version number: 3.5u-Dec 22 2026 -> 3.5-Dec 22 2026
+    char version[64];
+    size_t j = 0;
+    for (size_t i = 0; versionIn[i] && j < sizeof(version) - 1; i++)
+    {
+        if (versionIn[i] == 'u' && i > 0 && isdigit((unsigned char)versionIn[i - 1]))
+            continue;
+        version[j++] = versionIn[i];
+    }
+    version[j] = 0;
 
     do
     {
@@ -151,18 +162,26 @@ void espFirmwareVersionFormat(uint8_t major, uint8_t minor, char *buffer, int bu
 {
     char prefix;
 
+    // DIY fork: SparkFun's number plus "u" (universal), and a patch number for DIY-only updates: 3.5u, 3.5.1u
+    char number[16];
+    if (FIRMWARE_VERSION_PATCH)
+        snprintf(number, sizeof(number), "%d.%d.%d%s", major, minor, FIRMWARE_VERSION_PATCH,
+                 FIRMWARE_VERSION_UNIVERSAL ? "u" : "");
+    else
+        snprintf(number, sizeof(number), "%d.%d%s", major, minor, FIRMWARE_VERSION_UNIVERSAL ? "u" : "");
+
     // Construct the full or release candidate version number
     prefix = (ENABLE_DEVELOPER || (major >= 99)) ? 'd' : 'v';
     if ((prefix == 'd') && (bufferLength >= 21))
         // 123456789012345678901
-        // pxxx.yyy-dd-mmm-yyyy0
-        snprintf(buffer, bufferLength, "%c%d.%d-%s", prefix, major, minor, __DATE__);
+        // pxxx.yyyu-mmm dd yyyy
+        snprintf(buffer, bufferLength, "%c%s-%s", prefix, number, __DATE__);
 
     // Construct a truncated version number
     else if (bufferLength >= 9)
         // 123456789
-        // pxxx.yyy0
-        snprintf(buffer, bufferLength, "%c%d.%d", prefix, major, minor);
+        // pxxx.yyyu
+        snprintf(buffer, bufferLength, "%c%s", prefix, number);
 
     // The buffer is too small for the version number
     else
@@ -180,7 +199,7 @@ bool otaEsp32GetVersion(int &major, int &minor, int &patch, int &revision, int &
 {
     major = FIRMWARE_VERSION_MAJOR;
     minor = FIRMWARE_VERSION_MINOR;
-    patch = 0;
+    patch = FIRMWARE_VERSION_PATCH; // DIY fork: DIY-only updates on the same SparkFun base
     revision = 0;
     releaseCandidate = (ENABLE_DEVELOPER || (major >= 99));
     return true;
@@ -235,6 +254,19 @@ const char *printGnssFirmwareInfo()
     snprintf(gnssFirmwareInfo, sizeof(gnssFirmwareInfo), "GNSS Firmware: %s", gnssFirmwareVersion);
 
     return ((const char *)gnssFirmwareInfo);
+}
+
+//----------------------------------------
+// DIY fork: true when the version number ends in "u" (universal), e.g. "3.5u" or "v3.5.1u-Dec 22 2026"
+//----------------------------------------
+bool firmwareVersionIsUniversal(const char *version)
+{
+    const char *p = version;
+    while (*p && !isdigit((unsigned char)*p))
+        p++; // skip a 'v' / 'd' prefix
+    while (*p && (isdigit((unsigned char)*p) || *p == '.'))
+        p++;
+    return *p == 'u';
 }
 
 //----------------------------------------
@@ -301,6 +333,15 @@ bool firmwareVersionIsReportedNewer(char *reportedVersion, char *currentVersion)
         reportedVersionNumberPatch == currentVersionNumberPatch &&
         reportedVersionNumberRevision > currentVersionNumberRevision)
         return (true);
+
+    // DIY fork: same number, the universal build ("3.5u") is newer than SparkFun's ("3.5")
+    bool reportedU = firmwareVersionIsUniversal(reportedVersion);
+    bool currentU = firmwareVersionIsUniversal(currentVersion);
+    if (reportedVersionNumberMajor == currentVersionNumberMajor &&
+        reportedVersionNumberMinor == currentVersionNumberMinor &&
+        reportedVersionNumberPatch == currentVersionNumberPatch &&
+        reportedVersionNumberRevision == currentVersionNumberRevision && (reportedU != currentU))
+        return reportedU;
 
     // For RC firmware, compare firmware date as well
     // Check which date is more recent

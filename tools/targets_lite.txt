@@ -1,0 +1,14 @@
+# RTK Lite build targets: name|fqbn|defines|notes
+# Board ids match tools/boards.json / the Studio. Pins: Firmware/RTK_Lite/LiteBoards.h.
+# ESP32 targets use the core's huge_app partition table (3 MB app, NVS for settings, no OTA).
+yd-esp32-c3|esp32:esp32:esp32c3:FlashSize=4M,FlashMode=qio,CDCOnBoot=cdc,PartitionScheme=huge_app|-DLITE_BOARD_YD_ESP32_C3|ESP32-C3-MINI-1 4 MB; console on native USB
+esp32-c3-supermini|esp32:esp32:nologo_esp32c3_super_mini:CDCOnBoot=default,FlashMode=qio,PartitionScheme=huge_app|-DLITE_BOARD_ESP32_C3_SUPERMINI|use FlashMode=dio if a clone boot-loops
+esp32-c3-oled-12864|esp32:esp32:esp32c3:FlashSize=4M,FlashMode=qio,CDCOnBoot=cdc,PartitionScheme=huge_app|-DLITE_BOARD_ESP32_C3_OLED_12864|OLED on I2C 5/6
+esp32-c6-devkit|esp32:esp32:esp32c6:FlashSize=4M,FlashMode=qio,CDCOnBoot=cdc,PartitionScheme=huge_app|-DLITE_BOARD_ESP32_C6_DEVKIT|4M image runs on N4/N8/N16
+seeed-xiao-esp32-c6|esp32:esp32:XIAO_ESP32C6:CDCOnBoot=cdc,FlashMode=qio,PartitionScheme=huge_app|-DLITE_BOARD_SEEED_XIAO_ESP32_C6|RF switch set by the core
+waveshare-c6-lcd-147|esp32:esp32:esp32c6:FlashSize=4M,FlashMode=qio,CDCOnBoot=cdc,PartitionScheme=huge_app|-DLITE_BOARD_WAVESHARE_C6_LCD_147|ST7789 172x320
+raspberry-pi-pico|rp2040:rp2040:rpipico:flash=2097152_524288,usbstack=picosdk|-DLITE_BOARD_RASPBERRY_PI_PICO|external Bluetooth module on a PIO UART
+raspberry-pi-pico-w|rp2040:rp2040:rpipicow:flash=2097152_524288,ipbtstack=ipv4btcble,usbstack=picosdk|-DLITE_BOARD_RASPBERRY_PI_PICO_W|Wi-Fi + BLE / SPP
+raspberry-pi-pico-2-w|rp2040:rp2040:rpipico2w:arch=arm,flash=4194304_1048576,ipbtstack=ipv4btcble,usbstack=picosdk|-DLITE_BOARD_RASPBERRY_PI_PICO_2_W|RP2350 ARM cores
+lilygo-t-echo|adafruit:nrf52:pca10056:softdevice=s140v6,debug=l0|-DLITE_BOARD_LILYGO_T_ECHO -DSERIAL_BUFFER_SIZE=1024|stock pca10056 board (LilyGO's recommendation), S140 6.1.1
+esp32-devkitc|esp32:esp32:esp32:FlashSize=4M,PSRAM=disabled,PartitionScheme=huge_app|-DLITE_BOARD_ESP32_DEVKITC|classic ESP32: Lite alternative to RTK Everywhere

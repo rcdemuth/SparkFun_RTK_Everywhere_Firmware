@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { GNSS_MODULES } from '../data/gnssModules';
 import { BOARDS } from '../data/boards';
+import { FIRMWARE_TIER_LABEL, getFirmwareBoard } from '../data/firmware';
 import { GnssChipDefinition, BoardDefinition } from '../types/config';
 
 interface Props {
@@ -270,6 +271,15 @@ export const HardwareCatalogModal: React.FC<Props> = ({ onSelectCombo }) => {
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300">
                         {b.family.toUpperCase()}
                       </span>
+                      {getFirmwareBoard(b.id) && (
+                        <div
+                          className={`mt-1 text-[10px] font-semibold ${
+                            getFirmwareBoard(b.id)!.tier === 'lite' ? 'text-amber-300' : 'text-emerald-300'
+                          }`}
+                        >
+                          {FIRMWARE_TIER_LABEL[getFirmwareBoard(b.id)!.tier]}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 font-mono text-[11px]">
                       {b.flashSizeMB}MB / {b.psramMB > 0 ? `${b.psramMB}MB PSRAM` : 'No PSRAM'}
