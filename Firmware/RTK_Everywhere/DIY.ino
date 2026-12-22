@@ -341,6 +341,16 @@ void diyApplySettings()
         pin_PICO = settings.diyPinSpiMosi;
         pin_POCI = settings.diyPinSpiMiso;
         present.microSd = true;
+        if (settings.diyPinSdCd >= 0)
+        {
+            // Socket card-detect switch, read by the upstream sdCardPresent()
+            pin_microSD_CardDetect = settings.diyPinSdCd;
+            pinMode(pin_microSD_CardDetect, INPUT_PULLUP);
+            if (settings.diySdCdActiveHigh)
+                present.microSdCardDetectHigh = true;
+            else
+                present.microSdCardDetectLow = true;
+        }
         pinMode(pin_microSD_CS, OUTPUT);
         gpioSdDeselectCard();
         beginSPI(true);

@@ -428,6 +428,7 @@ struct DiyButton
 {
     int8_t pin;
     bool activeHigh;
+    bool latching;
     uint8_t func;
     bool down;
     bool longDone;
@@ -444,7 +445,8 @@ static void diyButtonsBegin()
     bool haveNext = false;
     for (int i = 0; i < 4; i++)
     {
-        diyButtons[i] = {pins[i], (bool)((settings.diyBtnActiveHighMask >> i) & 1), funcs[i], false, false, 0, 0};
+        diyButtons[i] = {pins[i], (bool)((settings.diyBtnActiveHighMask >> i) & 1),
+                         (bool)((settings.diyBtnLatchMask >> i) & 1), funcs[i], false, false, 0, 0};
         if (pins[i] < 0 || funcs[i] == DIY_BTN_NONE)
         {
             diyButtons[i].pin = -1;
@@ -459,15 +461,52 @@ static void diyButtonsBegin()
     diySingleMenuButton = haveNext && menuButtons == 1;
 }
 
+// Latching switches (toggle, rocker, slide, key, rotary positions): the position is the command
+static void diyButtonPosition(uint8_t func, bool on)
+{
+    switch (func)
+    {
+    case DIY_BTN_GNSS_MODE_SWITCH:
+        if (on != inBaseMode())
+            diyRunAction(DIY_ACT_ROVER_BASE);
+        break;
+    case DIY_BTN_TOGGLE_WIFI_AP:
+        if (on != inWebConfigMode())
+            diyRunAction(DIY_ACT_WEB_CONFIG);
+        break;
+    case DIY_BTN_DISPLAY_BACKLIGHT:
+        if (on == diyBacklightOn)
+            diyRunAction(DIY_ACT_BACKLIGHT); // on = screen off
+        break;
+    default:
+        if (on)
+            diyButtonFunction(func, false, false); // other functions fire when the switch is turned on
+        break;
+    }
+}
+
 static void diyButtonsUpdate()
 {
     uint32_t now = millis();
+    static bool first = true;
     for (auto &b : diyButtons)
     {
         if (b.pin < 0)
             continue;
         bool down = digitalRead(b.pin) == (b.activeHigh ? HIGH : LOW);
-        if (down != b.down && (now - b.changeMs) > 30)
+        if (b.latching)
+        {
+            // Apply the start-up position once the state machine runs, then every debounced change
+            if ((first && now > 5000) || (down != b.down && (now - b.changeMs) > settings.diyBtnDebounceMs))
+            {
+                b.changeMs = now;
+                b.down = down;
+                if (now > 5000)
+                    diyButtonPosition(b.func, down);
+            }
+            continue;
+        }
+        if (down != b.down && (now - b.changeMs) > settings.diyBtnDebounceMs)
         {
             b.changeMs = now;
             b.down = down;
@@ -485,6 +524,8 @@ static void diyButtonsUpdate()
             diyButtonFunction(b.func, true, diySingleMenuButton);
         }
     }
+    if (now > 5000)
+        first = false;
 }
 
 //----------------------------------------
@@ -500,7 +541,7 @@ static inline int diyGpioLevel(int pin)
     return (pin < 32) ? ((REG_READ(GPIO_IN_REG) >> pin) & 1) : ((REG_READ(GPIO_IN1_REG) >> (pin - 32)) & 1);
 }
 static int32_t diyEncLast = 0;
-static DiyButton diyEncButton = {-1, false, 0, false, false, 0, 0};
+static DiyButton diyEncButton = {-1, false, false, 0, false, false, 0, 0};
 
 static void diyEncIsr()
 {

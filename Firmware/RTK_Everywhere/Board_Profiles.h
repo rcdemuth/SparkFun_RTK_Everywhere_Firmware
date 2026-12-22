@@ -1576,6 +1576,12 @@
 #ifndef DIY_PIN_GNSS_PPS
 #define DIY_PIN_GNSS_PPS -1
 #endif
+#ifndef DIY_PIN_SD_CD
+#define DIY_PIN_SD_CD -1
+#endif
+#ifndef DIY_HW_SD_CD_ACTIVE_HIGH
+#define DIY_HW_SD_CD_ACTIVE_HIGH false
+#endif
 #ifndef DIY_PIN_I2C_SDA
 #define DIY_PIN_I2C_SDA -1
 #endif
@@ -1887,6 +1893,16 @@
 #define DIY_PIN_GNSS_PPS_DEFAULT DIY_PIN_GNSS_PPS
 #else
 #define DIY_PIN_GNSS_PPS_DEFAULT -1
+#endif
+#ifdef DIY_BOARD
+#define DIY_PIN_SD_CD_DEFAULT DIY_PIN_SD_CD
+#else
+#define DIY_PIN_SD_CD_DEFAULT -1
+#endif
+#ifdef DIY_BOARD
+#define DIY_HW_SD_CD_ACTIVE_HIGH_DEFAULT DIY_HW_SD_CD_ACTIVE_HIGH
+#else
+#define DIY_HW_SD_CD_ACTIVE_HIGH_DEFAULT false
 #endif
 #ifdef DIY_BOARD
 #define DIY_PIN_I2C_SDA_DEFAULT DIY_PIN_I2C_SDA

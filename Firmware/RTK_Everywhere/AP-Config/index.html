@@ -2455,6 +2455,18 @@
                         <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyBtnActiveHighMask"></div>
                     </div>
                     <div class="form-group row">
+                        <label for="diyBtnLatchMask" class="col-sm-4 col-6 col-form-label">Latching switches (bit mask): act on the position:
+                            <span class="tt" data-bs-placement="right" title="Toggle, rocker, slide and key switches. Rover/Base: on = Base. Wi-Fi AP: on = Web Config. Screen: on = off."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyBtnLatchMask"></div>
+                    </div>
+                    <div class="form-group row">
+                        <label for="diyBtnDebounceMs" class="col-sm-4 col-6 col-form-label">Button debounce (ms):
+                            <span class="tt" data-bs-placement="right" title="Button debounce (ms)"><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyBtnDebounceMs"></div>
+                    </div>
+                    <div class="form-group row">
                         <label for="diyBtnPullDownMask" class="col-sm-4 col-6 col-form-label">Buttons with the internal pull-down (bit mask):
                             <span class="tt" data-bs-placement="right" title="For switches to 3.3 V. Default: internal pull-up."><span class="icon-info-circle text-primary ms-2"></span></span>
                         </label>
@@ -2847,6 +2859,17 @@
                         <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinChargerStat"></div>
                     </div>
                 <h5 class="mt-3">Buses and microSD</h5>
+                    <div class="form-group row">
+                        <label for="diyPinSdCd" class="col-sm-4 col-6 col-form-label">microSD card detect:
+                            <span class="tt" data-bs-placement="right" title="Card-detect switch of the socket. -1 = detect the card in software."><span class="icon-info-circle text-primary ms-2"></span></span>
+                        </label>
+                        <div class="col-sm-4 col-6"><input type="number" step="1" class="form-control" id="diyPinSdCd"></div>
+                    </div>
+                    <div class="form-check mt-2">
+                        <label class="form-check-label" for="diySdCdActiveHigh">Card detect reads HIGH with a card</label>
+                        <input class="form-check-input" type="checkbox" value="" id="diySdCdActiveHigh">
+                        <span class="tt" data-bs-placement="right" title="Card detect reads HIGH with a card"><span class="icon-info-circle text-primary ms-2"></span></span>
+                    </div>
                     <div class="form-group row">
                         <label for="diyPinI2cSda" class="col-sm-4 col-6 col-form-label">I2C SDA (Qwiic / Grove / StemmaQT):
                             <span class="tt" data-bs-placement="right" title="ESP32 GPIO number. -1 = not connected. Takes effect after a reboot."><span class="icon-info-circle text-primary ms-2"></span></span>

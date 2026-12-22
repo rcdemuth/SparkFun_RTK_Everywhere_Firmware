@@ -77,6 +77,8 @@ for k, l in [("gnssTx", "GNSS TX (ESP32 TX to receiver RX)"), ("gnssRx", "GNSS R
              ("gnssReset", "GNSS reset (active low)"), ("gnssPps", "GNSS PPS")]:
     pin(k, l, "GNSS receiver")
 # --- Buses
+pin("sdCd", "microSD card detect", "Buses and microSD", "Card-detect switch of the socket. -1 = detect the card in software.")
+hw("sdCdActiveHigh", "bool", "_bool", "Card detect reads HIGH with a card", "Buses and microSD", "check")
 for k, l in [("i2cSda", "I2C SDA (Qwiic / Grove / StemmaQT)"), ("i2cScl", "I2C SCL"),
              ("i2c2Sda", "Second I2C SDA (onboard display / touch / power chip)"), ("i2c2Scl", "Second I2C SCL"),
              ("sdCs", "microSD CS"),
@@ -142,6 +144,9 @@ for i in range(4):
     hw("btnFunc%d" % i, "uint8_t", "_uint8_t", "Button %d function" % (i + 1), "Buttons and LEDs", "select", BTN)
 plain("diyBtnActiveHighMask", "uint8_t", "_uint8_t", "0", "Buttons that read HIGH when pressed (bit mask, button 1 = 1)",
       "Buttons and LEDs", "number", help="Normally-closed switches to ground, or switches to 3.3 V. Default: pressed = LOW.")
+plain("diyBtnLatchMask", "uint8_t", "_uint8_t", "0", "Latching switches (bit mask): act on the position", "Buttons and LEDs",
+      "number", help="Toggle, rocker, slide and key switches. Rover/Base: on = Base. Wi-Fi AP: on = Web Config. Screen: on = off.")
+plain("diyBtnDebounceMs", "uint8_t", "_uint8_t", "30", "Button debounce (ms)", "Buttons and LEDs", "number")
 plain("diyBtnPullDownMask", "uint8_t", "_uint8_t", "0", "Buttons with the internal pull-down (bit mask)", "Buttons and LEDs",
       "number", help="For switches to 3.3 V. Default: internal pull-up.")
 for k, l in [("encA", "Rotary encoder A (EC11)"), ("encB", "Rotary encoder B"), ("encBtn", "Rotary encoder push")]:
@@ -199,7 +204,7 @@ HW_FALLBACK = {"gnssUart": "1", "powerType": "0", "batteryDividerRatio": "2.0", 
                "displayType": "0", "displayRotation": "0", "displayI2cAddr": "0", "displayInvert": "false",
                "displayI2cBus": "0", "dispBlActiveLow": "false", "touchType": "0", "touchI2cBus": "0",
                "statusLedActiveLow": "false", "ledActiveLowMask": "0", "stripType": "0", "stripCount": "0",
-               "loraType": "0", "loraTcxoV": "0.0"}
+               "loraType": "0", "loraTcxoV": "0.0", "sdCdActiveHigh": "false"}
 for _i in range(4):
     HW_FALLBACK["btnFunc%d" % _i] = "0"
     HW_FALLBACK["ledFunc%d" % _i] = "0"

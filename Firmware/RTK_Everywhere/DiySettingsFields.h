@@ -8,6 +8,8 @@ int8_t diyPinGnssTx = DIY_PIN_GNSS_TX_DEFAULT; // GNSS TX (ESP32 TX to receiver 
 int8_t diyPinGnssRx = DIY_PIN_GNSS_RX_DEFAULT; // GNSS RX (receiver TX to ESP32 RX)
 int8_t diyPinGnssReset = DIY_PIN_GNSS_RESET_DEFAULT; // GNSS reset (active low)
 int8_t diyPinGnssPps = DIY_PIN_GNSS_PPS_DEFAULT; // GNSS PPS
+int8_t diyPinSdCd = DIY_PIN_SD_CD_DEFAULT; // microSD card detect
+bool diySdCdActiveHigh = DIY_HW_SD_CD_ACTIVE_HIGH_DEFAULT; // Card detect reads HIGH with a card
 int8_t diyPinI2cSda = DIY_PIN_I2C_SDA_DEFAULT; // I2C SDA (Qwiic / Grove / StemmaQT)
 int8_t diyPinI2cScl = DIY_PIN_I2C_SCL_DEFAULT; // I2C SCL
 int8_t diyPinI2c2Sda = DIY_PIN_I2C2_SDA_DEFAULT; // Second I2C SDA (onboard display / touch / power chip)
@@ -79,6 +81,8 @@ uint8_t diyBtnFunc2 = DIY_HW_BTN_FUNC2_DEFAULT; // Button 3 function
 int8_t diyPinBtn3 = DIY_PIN_BTN3_DEFAULT; // Button 4
 uint8_t diyBtnFunc3 = DIY_HW_BTN_FUNC3_DEFAULT; // Button 4 function
 uint8_t diyBtnActiveHighMask = 0; // Buttons that read HIGH when pressed (bit mask, button 1 = 1)
+uint8_t diyBtnLatchMask = 0; // Latching switches (bit mask): act on the position
+uint8_t diyBtnDebounceMs = 30; // Button debounce (ms)
 uint8_t diyBtnPullDownMask = 0; // Buttons with the internal pull-down (bit mask)
 int8_t diyPinEncA = DIY_PIN_ENC_A_DEFAULT; // Rotary encoder A (EC11)
 int8_t diyPinEncB = DIY_PIN_ENC_B_DEFAULT; // Rotary encoder B

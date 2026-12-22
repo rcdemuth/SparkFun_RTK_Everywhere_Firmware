@@ -79,7 +79,7 @@ needs no firmware and is noted in the LED rows it belongs to.
 | `lilygo-lora32-v21` "LILYGO LoRa32 V2.1 / T3 V1.6.1" (also `BOARD_LILYGO_LORA32_V21`) | Full, target `lilygo-lora32-v21`, verified V. SSD1306 (display 3), SX1276 (LoRa 2) on 5/27/19, microSD CS 13 on 14/15/2 | Supported | No user button (IO0 on header JP2 is the upstream mode button). The green LED (GPIO25) doubles as IMU TX. Battery on GPIO35 (100k/100k). 4 MB flash: no OTA. |
 | `heltec-wireless-paper` "HT-VME213/290 Heltec Wireless Paper (ESP32-S3 + E-Ink)" | Full, target `heltec-wireless-paper`, verified C. E-paper display 20 (Heltec V1.1, V1.1.1, V1.2 panels, `DiyEinkHeltec.cpp`) or 15 (V1.0, SSD1680), SX1262 (LoRa 1, TCXO 1.8 V), power type 1 (Heltec Vext) | Supported with caveat | No user header is documented: the GNSS pins 47/48 and I2C 41/42 are unverified; inspect the PCB first. The battery ADC (GPIO20) is on ADC2 and reads only while Wi-Fi is off. Only the 2.13-inch Wireless Paper is profiled; no 2.9-inch Heltec board profile exists (a 2.9-inch SSD1680 panel is display 17 with your own pins). No RTK Lite target. |
 | `heltec-wifi-lora-32` "HTIT-WB32LA (Heltec WiFi LoRa 32 V3)" | Full, target `heltec-wifi-lora-32-v3` (lists `heltec-wifi-lora-32` in `studioIds`), verified V. SSD1306 on its own bus 17/18 (display 3, second I2C bus), SX1262 (LoRa 1, TCXO 1.8 V), power type 1 (Vext) | Supported | Battery ADC GPIO1 (390k/100k) with ADC_Ctrl GPIO37: low enables on V3.0/V3.1, high on V3.2, so set the polarity for your revision. The 1.8 V TCXO value comes from Meshtastic, not a maker document. Set the LoRa frequency for your region before enabling the link. |
-| `es3c28p-cyd-s3` "ES3C28P (CYD S3 2.8" Touch Display)" (also `BOARD_ES3C28P_CYD_S3`) | Full, target `es3c28p-cyd-s3`, verified V. ILI9341V IPS (display 8, inverted), FT6336G touch (touch 2) on I2C 16/15, WS2812B on GPIO42, battery GPIO9 (200k/200k) | Partial | The microSD slot is wired for SDMMC, which the firmware does not support (section 10): log on another board or use Web Config file transfer. Touch shares the user I2C bus. The TFT settings are derived from the vendor init code and untested. |
+| `es3c28p-cyd-s3` "ES3C28P (CYD S3 2.8" Touch Display)" (also `BOARD_ES3C28P_CYD_S3`) | Full, target `es3c28p-cyd-s3`, verified V. ILI9341V IPS (display 8, inverted), FT6336G touch (touch 2) on I2C 16/15, WS2812B on GPIO42, battery GPIO9 (200k/200k) | Supported with caveat | microSD runs in SPI mode on the SDMMC wiring (SCK 38, MOSI 40, MISO 39, CS 47). Not tried on hardware. |
 | `tenstar-t-display` "TENSTAR T-Display ESP32-D0WD (1.14" IPS)" | Full, target `tenstar-t-display`, verified V. ST7789 135x240 (display 11), buttons GPIO0 = menu next and GPIO35 = menu select, battery GPIO34 enabled by GPIO14 | Supported with caveat | GPIO35 is input only: add a 10k pull-up if the board lacks one. TENSTAR clones may differ from the LilyGO original in flash size (4 vs 16 MB) and USB chip. 4 MB build: no OTA. |
 | `raspberry-pi-pico` "Raspberry Pi Pico (RP2040 Dual ARM Cortex-M0+)" | Lite, target `raspberry-pi-pico`, verified V | Supported with caveat | No radio on the board: the phone link is an external Bluetooth module (HC-05, HM-10 or BlueSMiRF) on a PIO UART, and there is no Wi-Fi or NTRIP. All four LoRa module kinds work (SPI0, PIO UART). Battery on GP29 (VSYS/3). I2C pins must be I2C0 pins. This matches the AI Studio note "lightweight non-ESP RTK Bridge mode". |
 | `lilygo-t-beam-supreme` "LILYGO T-Beam Supreme (ESP32-S3 + SX1262 + 18650)" (also `BOARD_LILYGO_T_BEAM_SUPREME`) | Full, target `lilygo-t-beam-supreme`, verified V. SH1106 OLED (display 4), SX1262 (LoRa 1, TCXO 1.8 V), AXP2101 (power type 5), microSD CS 47; external receiver on UART0 43/44, console on USB CDC | Supported | The AI Studio entry calls the OLED an SSD1306; the firmware profile drives it as an SH1106. The onboard L76K / MAX-M10S GNSS is single-band and is not used; the onboard QMI8658 IMU is not used either. |
@@ -151,14 +151,14 @@ menu. RTK Lite has one status screen (U8g2, GFX Library for Arduino, GxEPD2, hd4
 | `lcd1602_parallel` "1602 Character LCD (Standard 4-Bit Parallel GPIO)" (also the simulator's `lcd1602` "4-Bit Parallel" option) | Full only: `DIY_DISPLAY_LCD1602_PARALLEL` (display 19); RS on the display DC pin, EN on the display CS pin, D4-D7 on `diyPinLcdD4..D7` | Supported with caveat | Not in RTK Lite. Uses six GPIOs. |
 | `ssd1306_096_i2c` "0.96" OLED I2C 128x64 (SSD1306)" (also board `displayType: 'ssd1306_i2c'` on `esp32-c3-oled-12864`, `lilygo-lora32-v21`, `heltec-wifi-lora-32`, `lilygo-t-beam-supreme`; simulator `oled_128x64`; `ADDON_SCREEN_SSD1306_096_I2C`) | Both tiers: `DIY_DISPLAY_SSD1306_128X64` (display 3). Full: upstream SparkFun screens; Lite: U8g2 | Supported | I2C 0x3C or 0x3D, main or second I2C bus. The T-Beam Supreme panel is driven as an SH1106 (next row). |
 | `sh1106_13_i2c` "1.3" OLED I2C 128x64 (SH1106)" (also `ADDON_SCREEN_SH1106_13_I2C`) | Both tiers: `DIY_DISPLAY_SH1106_128X64` (display 4), U8g2 | Supported | |
-| `ssd1315_keypad_i2c` "SSD1315 0.96" OLED + 4x4 Keypad Board" (also `ADDON_SCREEN_SSD1315_KEYPAD`) | Display: both tiers, `DIY_DISPLAY_SSD1315_128X64` (display 7, driven as SSD1306). Keypad: full only, 4x4 GPIO matrix (section 6) | Partial | The AI Studio entry wires this board over I2C only (SDA/SCL). The firmware reads a keypad as a GPIO matrix on eight pins (`diyPinKeyR0-3`, `diyPinKeyC0-3`); a keypad behind an I2C expander is not read. |
+| `ssd1315_keypad_i2c` "SSD1315 0.96" OLED + 4x4 Keypad Board" (also `ADDON_SCREEN_SSD1315_KEYPAD`) | Display: both tiers, `DIY_DISPLAY_SSD1315_128X64` (display 7, driven as SSD1306). Keypad: full only, 4x4 GPIO matrix (section 6); full also reads a 4x4 keypad on a PCF8574 I2C backpack (`diyKeypadI2cAddr`, rows P0-P3, columns P4-P7) | Supported with caveat | The I2C keypad wiring of the AI Studio board is not documented; the firmware assumes the common PCF8574 layout. Not tried on hardware. |
 | `oled_ec11_combo` "0.96" / 1.3" OLED + EC11 Rotary Encoder Module" (also `ADDON_SCREEN_OLED_EC11`) | Display: both tiers (display 3, 4 or 7). Encoder: full only (`diyPinEncA/B/Btn`, section 6) | Supported with caveat | The encoder works only in RTK Everywhere; RTK Lite has no menu. |
 | `st7735s_18_spi` "1.8" Color TFT LCD SPI (ST7735S 128x160)" (also simulator `tft_18_color`; `ADDON_SCREEN_ST7735S_18_SPI`) | Both tiers: `DIY_DISPLAY_ST7735S_128X160` (display 14), GFX Library for Arduino | Supported | Text status screen, not the simulator's sky plot or C/N0 bars. |
 | `st7789_24_spi` "2.4" IPS Color TFT LCD SPI (ST7789 240x320)" (also `ADDON_SCREEN_ST7789_24_SPI`) | Both tiers: `DIY_DISPLAY_ST7789_240X320` (display 10) | Supported | Set `diyDisplayInvert` for IPS panels. |
 | `tft_ec11_combo` "1.8" / 2.4" TFT LCD + EC11 Rotary Encoder Module" (also `ADDON_SCREEN_TFT_EC11`) | Display: both tiers (display 14 or 10). Encoder: full only | Supported with caveat | The encoder works only in RTK Everywhere. |
 | `eink_ssd1680` "1.54" / 2.9" E-Ink Paper Display (SSD1680 Driver)" (also simulator `epaper_ssd1680`; `ADDON_SCREEN_EINK_SSD1680`) | Both tiers: `DIY_DISPLAY_EPD_290_SSD1680` (display 17, 2.9-inch 128x296) and `DIY_DISPLAY_EPD_154_SSD1681` (display 16, 1.54-inch 200x200), GxEPD2 | Supported with caveat | 1.54-inch 200x200 panels use the SSD1681 controller, so pick display 16 for them. E-paper refreshes every 15 s (partial, full every 20th); ghosting and partial refresh are untested. |
 | CYD onboard panel: board `displayType: 'tft_spi_touch'`, `displayResolution: '240x320 ILI9341'` on `cyd-esp32-2432s028` (also simulator `cyd_touch` "CYD 2.8"" and codeGenerator `HAS_SPI_TOUCH_DISPLAY`) | Full: `DIY_DISPLAY_ILI9341_240X320` (display 8), board default | Supported | Backlight GPIO21. |
-| CYD 3.5-inch touchscreen (simulator `cyd_touch` label "CYD 2.8" / 3.5" Touchscreen") | None | Not supported | No 3.5-inch CYD board profile and no 480x320 panel type exist in `DIY_DISPLAY_TYPE_e`. |
+| CYD 3.5-inch touchscreen (simulator `cyd_touch` label "CYD 2.8" / 3.5" Touchscreen") | Full: target `cyd-esp32-3248s035` (ESP32-3248S035R / C), `DIY_DISPLAY_ST7796_320X480` (display 21), XPT2046 (touch 1, R version) or `DIY_TOUCH_GT911` (touch 4, C version) | Supported with caveat | Pins from community sources (verified C), not a vendor schematic; touch calibration for the 3.5 in panel is approximate. Not tried on hardware. |
 | ES3C28P onboard panel: `displayType: 'tft_spi_touch'`, `'240x320 ST7789 / ILI9341'` | Full: display 8 (ILI9341V, inverted), board default | Supported | |
 | M5Stack onboard panel: `displayType: 'tft_spi_touch'`, `'320x240 Capacitive Touch'` (also simulator `m5stack_core` "320x240 LCD") | Full: `DIY_DISPLAY_ILI9342_320X240` (display 9), board default on CoreS3 and Core2 | Supported | Panel power and reset come from the AXP2101 / AXP192 setup (section 9). |
 | Waveshare onboard panel: `displayType: 'st7789_spi'`, `'172x320 ST7789V'` | Lite (board default) and full: `DIY_DISPLAY_ST7789_172X320` (display 12, offsets 34/0) | Supported with caveat | The offsets on this panel are untested. |
@@ -202,24 +202,24 @@ settings.
 | `display_backlight` "Display Backlight On/Off (Power Save)" | Both tiers: `DIY_BTN_DISPLAY_BACKLIGHT` (backlight pin, PMIC backlight rail, or OLED power) | Supported | |
 | `base_restart_survey` "Base Station: Restart Survey-In" | `DIY_BTN_BASE_RESTART_SURVEY`. Full: restarts base mode (new survey-in). Lite: re-sends `GnssBaseCmds` | Supported | Needs a receiver the firmware can run as a base. |
 | `spst` "SPST (Single-Pole Single-Throw) - 2 Pins" | One GPIO per button to ground | Supported | Up to four function buttons plus the mode button (full), two buttons (Lite). |
-| `spdt` "SPDT (Single-Pole Double-Throw) - 3 Pins" | One GPIO per button; the second throw (`gpio2`) is not read | Partial | Wire the common and one throw as an SPST input. |
-| `dpdt` "DPDT (Double-Pole Double-Throw) - 6 Pins" | One GPIO per button; `gpio2`-`gpio4` are not read | Partial | The second pole can switch other circuits (the original's antenna or LNA power example) without firmware. |
+| `spdt` "SPDT (Single-Pole Double-Throw) - 3 Pins" | One GPIO per button; the second throw (`gpio2`) is not read | Supported with caveat | Wire the common to ground and one throw to the GPIO (a latching or momentary input); the second throw is not read. |
+| `dpdt` "DPDT (Double-Pole Double-Throw) - 6 Pins" | One GPIO per button; `gpio2`-`gpio4` are not read | Supported with caveat | One pole and throw is read; the second pole can switch other circuits (the original's antenna or LNA power example) without firmware. |
 | `momentary` "Momentary (Spring Return)" | Press and hold events | Supported | |
-| `latching` "Latching / Maintained (Stay in Position)" | Not as a position: a change of position fires at most one press or hold event | Partial | The firmware acts on presses, not switch positions, so for example "UP = Rover, DOWN = Base" on a toggle switch is not possible. In RTK Everywhere, closing the switch fires the hold action once and opening it does nothing. |
+| `latching` "Latching / Maintained (Stay in Position)" | Full: `diyBtnLatchMask` (bit per button) makes the position the command: Rover/Base on = Base, Wi-Fi AP on = Web Config, screen on = off; other functions fire when switched on | Supported | Set the button's bit in `diyBtnLatchMask`. RTK Lite reads presses only. |
 | `normally_open` "Normally Open (NO) - Standard Default" | Active-low inputs | Supported | |
-| `normally_closed` "Normally Closed (NC)" | None | Not supported | Inputs are always read as active low; there is no invert setting, so an NC switch reads as held down at rest. |
+| `normally_closed` "Normally Closed (NC)" | Full: `diyBtnActiveHighMask` (bit per button): a normally-closed switch to ground reads HIGH when pressed | Supported | Set the button's bit in the active-high mask. |
 | `pullup` "INPUT_PULLUP (Active LOW)" | Internal pull-up on every button input | Supported | |
-| `pulldown` "INPUT_PULLDOWN (Active HIGH)" | None | Not supported | No active-high input option. |
+| `pulldown` "INPUT_PULLDOWN (Active HIGH)" | Full: `diyBtnPullDownMask` (internal pull-down) with `diyBtnActiveHighMask` | Supported | For switches to 3.3 V. |
 | `external` "External Resistor" | Works for active-low wiring with an external pull-up (the internal pull-up stays on) | Supported with caveat | Required on input-only GPIO34-39 of a classic ESP32, which have no internal pull-up (for example GPIO35 on the T-Display). |
-| `debounceMs` (per-switch debounce) | Fixed 30 ms | Partial | Not adjustable per switch. |
+| `debounceMs` (per-switch debounce) | Fixed 30 ms | Supported with caveat | `diyBtnDebounceMs` (default 30 ms) applies to all four buttons, not per switch. |
 | `push_button` "Push Button (Panel Mount)" | Momentary input | Supported | |
 | `tactile` "Tactile Micro-Switch" | Momentary input | Supported | |
-| `toggle` "Toggle Switch (Bat Handle)" | Latching input, see `latching` | Partial | Its position is not read (see `latching`). |
-| `rocker` "Rocker Switch" | Latching input, see `latching` | Partial | As toggle. |
-| `slide` "Slide Switch" | Latching input, see `latching` | Partial | As toggle. |
-| `rotary` "Rotary Selector Switch" | Each position can drive one button input | Partial | Positions are read as presses on up to four inputs, not as a selected state. |
+| `toggle` "Toggle Switch (Bat Handle)" | Full: `diyBtnLatchMask` (bit per button) makes the position the command: Rover/Base on = Base, Wi-Fi AP on = Web Config, screen on = off; other functions fire when switched on | Supported | Latching input (`diyBtnLatchMask`), see `latching`. |
+| `rocker` "Rocker Switch" | Full: `diyBtnLatchMask` (bit per button) makes the position the command: Rover/Base on = Base, Wi-Fi AP on = Web Config, screen on = off; other functions fire when switched on | Supported | Latching input (`diyBtnLatchMask`), see `latching`. |
+| `slide` "Slide Switch" | Full: `diyBtnLatchMask` (bit per button) makes the position the command: Rover/Base on = Base, Wi-Fi AP on = Web Config, screen on = off; other functions fire when switched on | Supported | Latching input (`diyBtnLatchMask`), see `latching`. |
+| `rotary` "Rotary Selector Switch" | Each position can drive one button input | Supported with caveat | Wire up to four positions to buttons 1-4 as latching inputs; each position fires its function when selected. |
 | `reed` "Magnetic Reed Switch" | Momentary input (NO contact) | Supported | |
-| `key` "Key Lock Switch" | Latching input, see `latching` | Partial | As toggle. |
+| `key` "Key Lock Switch" | Full: `diyBtnLatchMask` (bit per button) makes the position the command: Rover/Base on = Base, Wi-Fi AP on = Web Config, screen on = off; other functions fire when switched on | Supported | Latching input (`diyBtnLatchMask`), see `latching`. |
 | EC11 rotary encoder (`hasEncoder`, pins `ec11A` "EC11 Rotary Dial A (CLK)", `ec11B` "EC11 Rotary Dial B (DT)", `ec11Btn` "EC11 Rotary Switch (SW)", `HAS_EC11_ROTARY_ENCODER`) | Full only: `diyPinEncA`, `diyPinEncB`, `diyPinEncBtn`; quadrature decoded in interrupts, four transitions per detent; turn = move, push = select, long push = back | Supported with caveat | Not in RTK Lite. Navigates the action menu; the original's uses such as adjusting pole height in 1 cm steps are not menu items. |
 | 4x4 matrix keypad (`hasKeypad`, "4x4 tactile matrix keypad (16 keys)") | Full only: `diyPinKeyR0-3`, `diyPinKeyC0-3`; 2/A up, 8/B down, 5/#/D select, */C back, 1-9 jump to a menu item | Partial | Menu navigation only: no numeric entry of coordinates, Wi-Fi or NTRIP passwords, which the original named as its use. GPIO matrix only (see `ssd1315_keypad_i2c`). Not in RTK Lite. |
 
@@ -303,10 +303,10 @@ untested on hardware.
 | Original AI Studio item | Firmware support | Status | Notes |
 |---|---|---|---|
 | microSD over SPI: `MicroSdConfig.mode: 'spi'` "Standard SPI (Universal)", board `hasMicroSD`, `sdCs`, `features.enableSdLogging` (also `pin_sd_cs` in `Board_Profiles.h`) | Full: `diyPinSdCs`, `diyPinSpiSck/Mosi/Miso`, upstream SD logging; SPI bus shared with display, touch and LoRa when pins match | Supported with caveat | RTK Everywhere only; RTK Lite has no SD logging. On the CoreS3 the SD cannot be used with the LCD (section 1). |
-| `sdmmc_1bit` "ESP32 SDMMC 1-Bit" | None | Not supported | No SDMMC driver. Affects the ES3C28P slot. |
-| `sdmmc_4bit` "ESP32 SDMMC 4-Bit (High Speed)" | None | Not supported | No SDMMC driver. |
-| microSD card-detect pin: `MicroSdConfig.pins.cd` "Card Detect (CD) Pin", `PIN_SD_CD`, pin "MicroSD Card Detect" | No DIY setting for a card-detect pin; the upstream code detects a card in software (SPI CMD0) when no CD pin is defined | Partial | Card presence is still found, but a wired CD pin is ignored. |
-| Speaker, audio and beep (CYD "audio", M5Stack "speaker", the "with beep" waypoint button) | None for DIY boards (the upstream beeper exists only on SparkFun units) | Not supported | The CoreS3 speaker amplifier is only held out of reset during power setup. |
+| `sdmmc_1bit` "ESP32 SDMMC 1-Bit" | Full: a slot wired for SDMMC runs in SD SPI mode on the same wires (CLK = SCK, CMD = MOSI, D0 = MISO, D3 = CS), as the SD specification allows; set on the ES3C28P | Supported with caveat | Needs DAT3 on a GPIO (true on the ES3C28P). SPI mode is slower than SDMMC but enough for NMEA / RTCM logging. Not tried on hardware. |
+| `sdmmc_4bit` "ESP32 SDMMC 4-Bit (High Speed)" | Full: same SPI-mode use of the slot (D1 / D2 unused) | Partial | Works as a card slot, but not at 4-bit SDMMC speed. |
+| microSD card-detect pin: `MicroSdConfig.pins.cd` "Card Detect (CD) Pin", `PIN_SD_CD`, pin "MicroSD Card Detect" | Full: `diyPinSdCd`, `diySdCdActiveHigh` | Supported | Feeds the upstream card-detect logic (`present.microSdCardDetectLow/High`). |
+| Speaker, audio and beep (CYD "audio", M5Stack "speaker", the "with beep" waypoint button) | Full: `diyPinBeeper` drives a passive buzzer or speaker amplifier with the upstream beeps (`tone()`): CYD 2.8 / 3.5 GPIO26 by default | Supported with caveat | Beeps for tilt, fix and button events as on the SparkFun Torch; no audio files. The M5Stack speakers sit behind an I2S amplifier and are not driven. |
 | Real-time clock chip (M5Stack "RTC") | None | Not supported | Time comes from the GNSS receiver; the M5Stack RTC chip is not read or set. |
 | Qwiic / STEMMA QT / Grove I2C connectors (Feather "Stemma QT / Qwiic I2C connector", M5Stack "Grove ports") | Main I2C pins ("I2C SDA (Qwiic / Grove / StemmaQT)"), second I2C bus, Feather STEMMA QT power on GPIO7 | Supported | The LOLIN S3 Pro connector uses a different pin order (section 1). |
 
@@ -317,35 +317,29 @@ several identifiers for the same part counts once).
 
 | Category | Original items | Supported | Supported with caveat | Partial | Not supported |
 |---|---|---|---|---|---|
-| Microcontroller boards | 23 | 5 | 15 | 3 | 0 |
+| Microcontroller boards | 23 | 5 | 16 | 2 | 0 |
 | GNSS receivers | 15 | 2 | 12 | 1 | 0 |
 | IMUs and tilt | 11 | 3 | 4 | 1 | 3 |
-| Displays | 19 | 11 | 6 | 1 | 1 |
+| Displays | 19 | 11 | 8 | 0 | 0 |
 | Touch | 6 | 1 | 3 | 2 | 0 |
-| Buttons, switch functions, encoder, keypad | 35 | 11 | 10 | 12 | 2 |
+| Buttons, switch functions, encoder, keypad | 35 | 18 | 14 | 3 | 0 |
 | LEDs, LED functions, LED strips | 30 | 12 | 15 | 3 | 0 |
 | LoRa and other radios | 13 | 3 | 10 | 0 | 0 |
 | Power, battery, charger | 6 | 3 | 3 | 0 | 0 |
-| Other accessories | 7 | 1 | 1 | 1 | 4 |
-| **Total** | **165** | **52** | **79** | **24** | **10** |
+| Other accessories | 7 | 2 | 3 | 1 | 1 |
+| **Total** | **165** | **60** | **88** | **13** | **4** |
 
-Items marked Partial or Not supported, in short:
+Items still marked Partial or Not supported, in short:
 
-- Boards (Partial): Waveshare ESP32-C6-LCD-1.47 (TF slot unused in RTK Lite), ES3C28P (SDMMC microSD),
-  M5Stack CoreS3 / Core2 (CoreS3 microSD off by default).
+- Boards (Partial): Waveshare ESP32-C6-LCD-1.47 (TF slot unused in RTK Lite), M5Stack CoreS3 (its microSD shares GPIO35 with the LCD DC line and is off by default; the Core2 microSD works).
 - GNSS (Partial): Quectel LC29H, because the LC29H(BS) base variant is not covered.
-- IMUs and tilt: integrated tilt of the ComNav K827 / K922, Bynav M21 / M22 and Quectel LG69T is not
-  supported; horizontal lever-arm offsets are Partial.
-- Displays: the SSD1315 + 4x4 keypad board is Partial (I2C keypad not read); the 3.5-inch CYD is not
-  supported.
-- Touch (Partial): M5Stack Core2 touch keys, T-Echo touch key.
-- Buttons and switches: normally-closed contacts and pull-down (active-high) inputs are not supported;
-  the comms-mode switch, firmware-update switch, SPDT and DPDT poles, latching action and latching switch
-  styles (toggle, rocker, slide, key lock, rotary selector), per-switch debounce and the 4x4 keypad are
-  Partial.
+- IMUs and tilt: the built-in tilt of the ComNav K827 / K922, Bynav M21 / M22 and Quectel LG69T is not supported, because no vendor document describes a pole-tilt mode. These receivers still get tilt through an external IMU and the ESP32 filter. Horizontal lever-arm offsets are Partial.
+- Touch (Partial): M5Stack Core2 touch keys (read as taps on the bottom row), T-Echo touch key.
+- Buttons (Partial): the comms-mode switch cycles Bluetooth modes rather than correction transports; the firmware-update switch updates the ESP32, not the receiver; the 4x4 keypad navigates the menu but does not enter numbers.
 - LEDs (Partial): discrete RGB color mixing, the `custom` LED function, the `pulse_heartbeat` pattern.
-- Other accessories: SDMMC 1-bit and 4-bit, speaker / buzzer and the M5Stack RTC are not supported; the
-  microSD card-detect pin is Partial.
+- Other accessories: 4-bit SDMMC speed (slots work in SPI mode) is Partial; the M5Stack RTC chip is not used (time comes from GNSS).
+
+Updated the same day after the second round's follow-up work: the 3.5 in CYD, normally-closed and pull-down inputs, latching switches, debounce setting, card-detect pin, beeper, PCF8574 keypad and SDMMC slots in SPI mode moved from Partial / Not supported to Supported (with caveats where noted).
 
 ## Added beyond the original list
 

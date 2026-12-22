@@ -26,7 +26,7 @@ commands) that has grown into a small RTK controller:
 
 | Use RTK Everywhere (full firmware) when | Use RTK Lite when |
 |---|---|
-| The board is an ESP32 or ESP32-S3 with 4 MB+ flash (the Studio marks these "firmware supported") | The board is an ESP32-C3, ESP32-C6, RP2040, RP2350 or nRF52840 |
+| The board is an ESP32 or ESP32-S3 with 4 MB+ flash (the Studio badge says "RTK Everywhere (full)") | The board is an ESP32-C3, ESP32-C6, RP2040, RP2350 or nRF52840 |
 | You want Web Config, SD logging, PointPerfect, NTRIP server / caster, TCP/UDP, ESP-NOW, multiple Wi-Fi networks, OTA from GitHub, the SparkFun menus | You want a rover or LoRa base that is configured once with AT commands and then just works |
 | You use the FMI IM19 tilt module | You use a low-cost IMU or a UM981S for tilt |
 
@@ -34,10 +34,10 @@ RTK Lite uses the same numbers for receiver, IMU, display, LoRa, button and LED 
 Everywhere and the Studio (`Firmware/libraries/DiyRtkCore/src/DiyTypes.h`), and the same setting
 names where they overlap (`AT-GnssType` = `diyGnssType`, see the AT reference).
 
-Every board in the Studio is now covered: the ESP32 / ESP32-S3 boards by RTK Everywhere, the boards
-that `tools/boards.json` lists as "unsupported by firmware" by RTK Lite. The one exception is the
-Heltec Wireless Paper (ESP32-S3): its header pins are not verified yet
-(research `boards2/DISPLAY_BOARDS.md`, "Unverified items"), so it has no Lite target.
+Every board in the Studio is covered: the ESP32 / ESP32-S3 boards by RTK Everywhere (`tier: "full"` in
+`tools/boards.json`, including the Heltec Wireless Paper, whose header pins are still unverified) and the
+ESP32-C3/C6, RP2040/RP2350 and nRF52840 boards by RTK Lite (`tier: "lite"`). Why the small boards
+cannot run RTK Everywhere: [MEMORY.md](MEMORY.md).
 
 ## Targets, memory and features
 
