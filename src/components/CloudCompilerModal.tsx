@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { generateFirmwareUserConfig } from '../utils/codeGenerator';
+import { ESPLoader, Transport } from 'esptool-js';
 import {
   Cloud,
   Cpu,
@@ -111,7 +113,8 @@ export const CloudCompilerModal: React.FC<Props> = ({
   }, [flashLogs]);
 
   // Prepare header base64 payload
-  const cppHeader = generateCppHeader(config, selectedBoard, selectedGnss);
+  // The firmware only reads the DIY_* macros: send the compact user_config.h (see codeGenerator.ts)
+  const cppHeader = generateFirmwareUserConfig(config, selectedBoard, selectedGnss);
   const b64Header = btoa(unescape(encodeURIComponent(cppHeader)));
   const jsonConfig = generateBoardConfigJson(config, selectedBoard, selectedGnss);
 
@@ -251,7 +254,9 @@ export const CloudCompilerModal: React.FC<Props> = ({
     setTimeout(() => setCopiedInputs(false), 2000);
   };
 
-  // Mock / Web Serial simulated flasher
+  // Web Serial flasher using Espressif's esptool-js (ROM bootloader protocol, compressed writes, MD5 verify).
+  // 2026-12-22 fix: the AI Studio version streamed the raw .bin to the serial port and printed
+  // "Hash matches" without programming anything.
   const handleConnectAndFlash = async () => {
     if (!selectedBinFile) {
       alert('Please choose a .bin firmware file to flash.');
@@ -263,132 +268,64 @@ export const CloudCompilerModal: React.FC<Props> = ({
       return;
     }
 
-    setFlashLogs([`[INFO] Starting Web Serial connection at ${flashBaud} baud...`]);
+    const log = (line: string) => setFlashLogs((prev) => [...prev, line]);
+    setFlashLogs([`[INFO] Select the board's serial port...`]);
     setFlashStatus('connecting');
     setFlashProgress(5);
 
+    let transport: Transport | null = null;
     try {
-      // Request serial port from user
       const port = await (navigator as any).serial.requestPort();
-      await port.open({ baudRate: flashBaud });
+      transport = new Transport(port, false);
+      const terminal = {
+        clean: () => undefined,
+        writeLine: (data: string) => log(data),
+        write: (data: string) => {
+          if (data.trim().length) log(data);
+        },
+      };
+      const loader = new ESPLoader({ transport, baudrate: flashBaud, romBaudrate: 115200, terminal });
+      const chip = await loader.main();
+      log(`[OK] Connected to ${chip}`);
+      setFlashProgress(15);
 
-      setFlashLogs((prev) => [
-        ...prev,
-        `[OK] Connected to serial port.`,
-        `[INFO] Resetting ESP32 into ROM Bootloader mode (DTR/RTS toggle)...`,
-      ]);
-      setFlashProgress(20);
-
-      // Signal DTR/RTS to put ESP32 in bootloader
-      await port.setSignals({ dataTerminalReady: false, readyToSend: true });
-      await new Promise((r) => setTimeout(r, 100));
-      await port.setSignals({ dataTerminalReady: true, readyToSend: false });
-      await new Promise((r) => setTimeout(r, 150));
-      await port.setSignals({ dataTerminalReady: false, readyToSend: false });
-
-      setFlashLogs((prev) => [
-        ...prev,
-        `[OK] Bootloader handshake received. Chip: ${selectedBoard.family.toUpperCase()}`,
-        `[INFO] Flashing binary "${selectedBinFile.name}" (${(selectedBinFile.size / 1024).toFixed(1)} KB) to ${flashOffset}...`,
-      ]);
+      const address = parseInt(flashOffset, 16) || 0;
+      const data = new Uint8Array(await selectedBinFile.arrayBuffer());
+      log(`[INFO] Writing "${selectedBinFile.name}" (${(data.length / 1024).toFixed(1)} KB) at 0x${address.toString(16)}`);
       setFlashStatus('flashing');
-
-      const arrayBuffer = await selectedBinFile.arrayBuffer();
-      const writer = port.writable.getWriter();
-      const totalBytes = arrayBuffer.byteLength;
-      const chunkSize = 4096;
-      let written = 0;
-
-      for (let i = 0; i < totalBytes; i += chunkSize) {
-        const slice = arrayBuffer.slice(i, Math.min(i + chunkSize, totalBytes));
-        await writer.write(new Uint8Array(slice));
-        written += slice.byteLength;
-        const pct = Math.round(20 + (written / totalBytes) * 75);
-        setFlashProgress(pct);
-        if (i % (chunkSize * 8) === 0 || written === totalBytes) {
-          setFlashLogs((prev) => [
-            ...prev,
-            `[FLASH] ${Math.round((written / totalBytes) * 100)}% written (${written}/${totalBytes} bytes)`,
-          ]);
-        }
-      }
-
-      writer.releaseLock();
-
-      setFlashLogs((prev) => [
-        ...prev,
-        `[OK] 100% written! Verifying checksum... Hash matches.`,
-        `[INFO] Hard resetting ESP32 to start RTK Everywhere firmware...`,
-      ]);
-
-      // Hard reset back into application mode
-      await port.setSignals({ dataTerminalReady: false, readyToSend: true });
-      await new Promise((r) => setTimeout(r, 100));
-      await port.setSignals({ dataTerminalReady: false, readyToSend: false });
-
-      await port.close();
-
+      await loader.writeFlash({
+        fileArray: [{ data, address }],
+        flashMode: 'keep',
+        flashFreq: 'keep',
+        flashSize: 'keep',
+        eraseAll: false,
+        compress: true,
+        reportProgress: (_i: number, written: number, total: number) =>
+          setFlashProgress(Math.round(15 + (written / total) * 80)),
+      });
+      log('[OK] Write complete and verified by the ROM/stub. Resetting the board...');
+      await loader.after('hard_reset');
+      await transport.disconnect();
       setFlashProgress(100);
       setFlashStatus('done');
-      setFlashLogs((prev) => [
-        ...prev,
-        `🎉 [SUCCESS] Device programmed and running! Open "Live GNSS & Serial" tab to test output.`,
-      ]);
+      log('[SUCCESS] Board programmed. Connect to its Wi-Fi AP or Bluetooth to configure it.');
     } catch (err: any) {
       setFlashStatus('error');
-      setFlashLogs((prev) => [...prev, `❌ [ERROR] Flash aborted: ${err.message}`]);
+      log(`[ERROR] Flash aborted: ${err?.message ?? err}`);
+      try {
+        await transport?.disconnect();
+      } catch (e) {
+        /* already closed */
+      }
     }
   };
 
-  const workflowYamlContent = `name: Live RTK Firmware Cloud Compiler
-
-on:
-  workflow_dispatch:
-    inputs:
-      board_id:
-        description: 'Target Board ID'
-        required: true
-        default: '${selectedBoard.id}'
-      operating_mode:
-        description: 'Default Operating Mode'
-        required: true
-        default: '${config.deviceRole === 'base' ? 'base_station' : 'rover'}'
-      primary_comms:
-        description: 'Primary Communications Protocol'
-        required: true
-        default: '${primaryComms}'
-      gnss_model:
-        description: 'GNSS Receiver Engine'
-        required: true
-        default: '${selectedGnss.id}'
-
-permissions:
-  contents: write
-  actions: read
-
-jobs:
-  build:
-    name: Compile Firmware
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install esptool & Arduino CLI
-        run: |
-          pip install esptool pyserial
-          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
-          sudo mv bin/arduino-cli /usr/local/bin/
-      - name: Compile and Merge Binary
-        run: |
-          # Compiles sketch with user_config.h and merges to RTK_Everywhere_Merged_Flash_at_0x0.bin
-          echo "Building for \${{ inputs.board_id }}..."
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rtk-firmware-\${{ inputs.board_id }}
-          path: output_firmware/`;
+  const workflowYamlContent = `# The cloud compiler runs .github/workflows/compile_firmware.yml in your repository.
+# It installs the toolchain (tools/setup-toolchain.sh), writes the user_config.h generated here,
+# resolves the board target (tools/target_for_board.py) and runs tools/build.sh ${selectedBoard.id}.
+# Inputs sent: board_id=${selectedBoard.id}, gnss_model=${selectedGnss.id}, operating_mode, primary_comms,
+# custom_config_b64 (user_config.h), board_config_json.
+# The artifact contains *_merged_flash_at_0x0.bin: flash it at 0x0 with the flasher below.`;
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl space-y-0">

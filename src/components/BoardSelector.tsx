@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Cpu, HardDrive, Radio, Monitor, BatteryCharging, Check, Layers, Search } from 'lucide-react';
 import { BoardDefinition, ChipFamily } from '../types/config';
 import { BOARDS } from '../data/boards';
+import { FIRMWARE_BOARDS, FIRMWARE_UNSUPPORTED } from '../data/boardPins.generated';
 
 interface Props {
   selectedBoard: BoardDefinition;
@@ -27,11 +28,26 @@ export const BoardSelector: React.FC<Props> = ({ selectedBoard, onSelectBoard })
         <div>
           <h3 className="text-lg font-semibold text-white flex items-center gap-2">
             <Cpu className="w-5 h-5 text-cyan-400" />
-            Controller Board Matrix (16 Target Boards)
+            Controller Board Matrix ({BOARDS.length} Boards)
           </h3>
           <p className="text-xs text-slate-400">
             Select your microcontroller development board to configure pin routing and memory parameters
           </p>
+          {(() => {
+            // Firmware support for the selected board (tools/boards.json, generated)
+            const fw = FIRMWARE_BOARDS.find((b) => b.id === selectedBoard.id || b.studioIds.includes(selectedBoard.id));
+            const no = FIRMWARE_UNSUPPORTED.find((b) => b.id === selectedBoard.id);
+            if (fw)
+              return (
+                <p className="text-[11px] mt-1 text-emerald-400">
+                  RTK Everywhere DIY firmware: {fw.ciBuilt ? 'prebuilt in every release' : 'builds on demand (cloud compiler)'}; pins{' '}
+                  {fw.verified === 'V' ? 'verified against maker documents' : fw.verified === 'C' ? 'from community sources' : 'unverified'};{' '}
+                  {fw.btClassic ? 'Bluetooth SPP + BLE' : 'BLE only'}
+                </p>
+              );
+            if (no) return <p className="text-[11px] mt-1 text-amber-400">Not supported by the RTK Everywhere firmware: {no.reason}</p>;
+            return <p className="text-[11px] mt-1 text-slate-500">Firmware support not recorded for this board (add it to tools/boards.json)</p>;
+          })()}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">

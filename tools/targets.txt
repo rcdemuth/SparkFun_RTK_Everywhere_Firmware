@@ -1,0 +1,9 @@
+# name | FQBN | partition table | app size limit | defines | notes
+# DEBUGLEVEL in the FQBN is replaced by $DEBUG_LEVEL. 4 MB targets drop features nobody can fit
+# on a 4 MB DIY board (Ethernet W5500, cellular, mosaic-X5, SparkFun LoRa, BQ40Z50, MP2762A).
+sparkfun-rtk|esp32:esp32:esp32:DebugLevel=DEBUGLEVEL,PSRAM=enabled,FlashSize=16M|RTKEverywhere|4055040||Stock SparkFun RTK hardware (EVK, Facet mosaic, Torch, Postcard, Facet FP, Torch X2), OTA from this fork
+sparkfun-bluesmirf-v2|esp32:esp32:esp32:DebugLevel=DEBUGLEVEL,PSRAM=enabled,FlashSize=8M|RTKEverywhere_8MB|4055040|-DBOARD_SPARKFUN_BLUESMIRF_V2 -DDISABLE_ETHERNET -DDISABLE_CELLULAR -DDISABLE_MOSAICX5 -DDISABLE_LORA -DDISABLE_BQ40Z50 -DDISABLE_MP2762A_CHARGER|SparkFun BlueSMiRF v2 (ESP32-PICO-MINI-02, 8 MB): GNSS on the RTS/CTS pads, Bluetooth SPP + BLE
+esp32-devkitc|esp32:esp32:esp32:DebugLevel=DEBUGLEVEL,PSRAM=disabled,FlashSize=4M|RTKEverywhere_4MB|3866624|-DBOARD_ESP32_DEVKITC -DDISABLE_ETHERNET -DDISABLE_CELLULAR -DDISABLE_MOSAICX5 -DDISABLE_LORA -DDISABLE_BQ40Z50 -DDISABLE_MP2762A_CHARGER|Generic ESP32 DevKit (WROOM-32/32E, 4 MB): GNSS 17/16, IMU 27/26, I2C 21/22
+esp32-wrover-devkit-16mb|esp32:esp32:esp32:DebugLevel=DEBUGLEVEL,PSRAM=enabled,FlashSize=16M|RTKEverywhere|4055040|-DBOARD_ESP32_WROVER_16MB|ESP32-WROVER-E 16 MB / 8 MB PSRAM boards: every feature, OTA
+cyd-esp32-2432s028|esp32:esp32:esp32:DebugLevel=DEBUGLEVEL,PSRAM=disabled,FlashSize=4M|RTKEverywhere_4MB|3866624|-DBOARD_CYD_ESP32_2432S028 -DDISABLE_ETHERNET -DDISABLE_CELLULAR -DDISABLE_MOSAICX5 -DDISABLE_LORA -DDISABLE_BQ40Z50 -DDISABLE_MP2762A_CHARGER|Cheap Yellow Display ESP32-2432S028R (4 MB): GNSS on CN1 IO27/IO22, PPS IO35
+esp32-s3-devkitc-1|esp32:esp32:esp32s3:DebugLevel=DEBUGLEVEL,PSRAM=opi,FlashSize=16M,CDCOnBoot=default|RTKEverywhere|4055040|-DBOARD_ESP32_S3_DEVKITC_1|ESP32-S3-DevKitC-1 N16R8 and YD-ESP32-S3 dual USB-C clones: BLE only

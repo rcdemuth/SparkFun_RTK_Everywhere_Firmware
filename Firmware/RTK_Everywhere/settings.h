@@ -209,6 +209,7 @@ typedef enum
     RTK_POSTCARD = 5, // 0x05
     RTK_FACET_FP = 6, // 0x06
     RTK_TORCH_X2 = 7, // 0x07
+    RTK_DIY = 8, // 0x08 - DIY builder fork: user-selected ESP32 board, GNSS, IMU (see Board_Profiles.h, DIY.ino)
     // Add new values above this line
     RTK_UNKNOWN
 } ProductVariant;
@@ -216,7 +217,7 @@ ProductVariant productVariant = RTK_UNKNOWN;
 
 // allVariants - Do NOT remove, MUST match the contents of ProductVariant
 // without the RTK_ALL value!!!
-static const ProductVariant allVariants[] = { RTK_EVK, RTK_FACET_MOSAIC, RTK_TORCH, RTK_POSTCARD, RTK_FACET_FP, RTK_TORCH_X2, RTK_UNKNOWN};
+static const ProductVariant allVariants[] = { RTK_EVK, RTK_FACET_MOSAIC, RTK_TORCH, RTK_POSTCARD, RTK_FACET_FP, RTK_TORCH_X2, RTK_DIY, RTK_UNKNOWN};
 #define productVariantCount (sizeof(allVariants) / sizeof(allVariants[0]))
 
 typedef enum
@@ -227,6 +228,7 @@ typedef enum
     RTK_HOUSING_POSTCARD,   // Postcard with SPK-6E helical
     RTK_HOUSING_TORCH,      // Torch - with tilt
     RTK_HOUSING_TX2,        // Torch X2 - no tilt
+    RTK_HOUSING_DIY,        // DIY builder - user antenna, tilt possible with a supported IMU
     // Add new housing variants above this line
     RTK_HOUSING_MAX_NONE,
 } ProductVariantHousing;
@@ -249,6 +251,7 @@ const productHousingProperties productHousingPropertiesTable[] =
     {RTK_HOUSING_POSTCARD,  37.5,   false,  "", "", ""}, // APC of SPK-6E helical L1/L2/L5 antenna
     {RTK_HOUSING_TORCH,     129.0,  true,   "LEVER_ARM=-0.00678,-0.01073,-0.0314", "", "GNSS_CARD=UNICORE"}, // Default to Torch helical APC, NGS calibrated average of L1/L2
     {RTK_HOUSING_TX2,       129.0,  false,  "", "", ""}, // Default to Torch helical APC, NGS calibrated average of L1/L2
+    {RTK_HOUSING_DIY,       0.0,    true,   "", "", ""}, // DIY: APC comes from settings.antennaPhaseCenter_mm (user's antenna)
     {RTK_HOUSING_MAX_NONE,  0.0,    false,  "", "", ""},
 };
 const int productHousingEntries = sizeof(productHousingPropertiesTable) / sizeof(productHousingPropertiesTable[0]);
@@ -263,6 +266,17 @@ typedef enum
     TILT_CORRECTING,
     TILT_REQUEST_STOP,
 } TiltState;
+
+// Reported by $SPGET,loggingState. Values are part of the CLI API, only add to the end.
+typedef enum
+{
+    LOGGING_STATE_NO_SD = 0,         // No microSD card present or mounted
+    LOGGING_STATE_NOT_LOGGING,       // microSD card present, but not logging
+    LOGGING_STATE_DEFAULT,           // Logging the default messages
+    LOGGING_STATE_PPP,               // Logging messages for a PPP survey
+    LOGGING_STATE_CUSTOM,            // Logging a custom set of messages
+    LOGGING_STATE_TYPE_UNKNOWN,      // Logging, but the message type is not yet determined
+} LoggingState;
 
 // Product Properties Table
 // ========================
@@ -308,6 +322,7 @@ const productProperties productPropertiesTable[] =
     { RTK_POSTCARD,     3.3,  10,   8.5,    BRAND_SPARKFUN, RTK_HOUSING_POSTCARD,   "Postcard",     "Postcard", "SFE_Postcard",         "Postcard",         true,   "e9e877bb278140f0", STATE_ROVER_NOT_STARTED,    "https://www.sparkfun.com/rtk_postcard_registration" },
     { RTK_FACET_FP,     10,   20,   8.5,    BRAND_SPARKPNT, RTK_HOUSING_FP,         "FP",           "FP",       "SFE_FP",               "FP",               false,  "e9e877bb278140f0", STATE_ROVER_NOT_STARTED,    "https://www.sparkfun.com/rtk_facet_fp_registration" },
     { RTK_TORCH_X2,     8.2,  3.3,  8.5,    BRAND_SPARKPNT, RTK_HOUSING_TX2,        "TX2",          "TX2",      "SFE_TX2",              "TX2",              false,  "3407c7ca3d6b4984", STATE_ROVER_NOT_STARTED,    "https://www.sparkfun.com/tx2_registration" },
+    { RTK_DIY,          0,    0,    0,      BRAND_SPARKFUN, RTK_HOUSING_DIY,        "DIY",          "DIY",      "DIY_RTK",              "DIY",              true,   "0000000000000000", STATE_ROVER_NOT_STARTED,    "https://github.com/rcdemuth/SparkFun_RTK_Everywhere_Firmware" },
     { RTK_UNKNOWN,      0,    0,    0,      DEFAULT_BRAND,  RTK_HOUSING_MAX_NONE,   "Unknown",      "Unknown",  "SFE_Unknown",          "Unknown",          true,   "0000000000000000", STATE_ROVER_NOT_STARTED,    "Unknown" },
 };
 const int productPropertiesEntries = sizeof(productPropertiesTable) / sizeof(productPropertiesTable[0]);
@@ -590,7 +605,6 @@ typedef enum
     PRINT_ENDPOINT_BLUETOOTH,
     PRINT_ENDPOINT_BLUETOOTH_COMMAND,
     PRINT_ENDPOINT_ALL,
-    PRINT_ENDPOINT_COUNT_COMMANDS,
 } PrintEndpoint;
 PrintEndpoint printEndpoint = PRINT_ENDPOINT_SERIAL; // Controls where the configuration menu data gets printed to
 PrintEndpoint readEndpoint = PRINT_ENDPOINT_SERIAL; // Controls where data for the configuration menu is read from
@@ -759,8 +773,10 @@ enum
     NETCONSUMER_UDP_SERVER,
     NETCONSUMER_WEB_CONFIG,
     NETCONSUMER_DEVICE_OTA,
+    NETCONSUMER_LOCAL_UPDATE,
     // Add new consumers just before this line
     // Also add them to the networkConsumerTable
+    // NETCONSUMER_MASK_t is 16 bits: more than 16 consumers requires a wider mask
     NETCONSUMER_MAX
 };
 
@@ -1105,6 +1121,9 @@ struct Settings
     int16_t serialTimeoutGNSS = 1; // In ms - used during serialGNSS->begin. Number of ms to pass of no data before
                                    // hardware serial reports data available.
     bool enableNmeaOnRadio = true; // Depends on the platform and GNSS
+    bool enableExtPort = false;    // Facet FP: serial console (UART0) on the EXT connector (RS232) instead of USB
+    uint32_t usbSerialBaud = 115200; // USB serial (UART0) rate. Only 115200 or 921600, so a lost user has one other rate to try
+    uint32_t extPortBaud = 115200;   // Facet FP: UART0 rate while the serial console is on the EXT connector
 
     // Setup Button
     bool disableSetupButton = false;                  // By default, allow setup through the overlay button(s)
@@ -1112,7 +1131,7 @@ struct Settings
     // State
     bool enablePrintDuplicateStates = false;
     bool enablePrintStates = true;
-    SystemState lastState = STATE_NOT_SET; // Start unit in last known state
+    SystemState lastState = STATE_NOT_SET; // Start unit in last known state. Setting it from the CLI is deprecated, use setState
 
     // TCP Client
     bool debugTcpClient = false;
@@ -1259,6 +1278,41 @@ struct Settings
     float pppHorizontalConvergence = 0.10; // Meters, required horizontal convergence for PPP fix
     float pppVerticalConvergence = 0.15; // Meters, required vertical convergence for PPP fix
 
+    // DIY builder (RTK_DIY only). Pin defaults come from Board_Profiles.h; -1 = not connected.
+    // Changing a pin or the GNSS/IMU type takes effect after a reboot.
+    uint8_t diyGnssType = DIY_GNSS_TYPE_DEFAULT; // DIY_GNSS_TYPE_e: 0 = auto-detect (LG290P, UM980, ZED-F9P/X20P)
+    uint32_t diyGnssBaud = 0;         // ESP32 <-> GNSS baud. 0 = receiver default
+    uint8_t diyGnssUart = 1;          // Receiver UART (COM) number wired to the ESP32 (LG290P/UM980: 1-3)
+    uint8_t diyGnssRadioUart = 0;     // Receiver UART wired to a correction radio, 0 = none
+    int8_t diyPinGnssTx = DIY_PIN_GNSS_TX_DEFAULT;       // ESP32 TX -> GNSS RX
+    int8_t diyPinGnssRx = DIY_PIN_GNSS_RX_DEFAULT;       // ESP32 RX <- GNSS TX
+    int8_t diyPinGnssReset = DIY_PIN_GNSS_RESET_DEFAULT; // Active low GNSS reset
+    int8_t diyPinGnssPps = DIY_PIN_GNSS_PPS_DEFAULT;
+    int8_t diyPinI2cSda = DIY_PIN_I2C_SDA_DEFAULT;       // Qwiic: ZED-F9P/X20P, MAX17048, OLED, I2C IMUs
+    int8_t diyPinI2cScl = DIY_PIN_I2C_SCL_DEFAULT;
+    int8_t diyPinImuTx = DIY_PIN_IMU_TX_DEFAULT;         // ESP32 TX -> IMU RX
+    int8_t diyPinImuRx = DIY_PIN_IMU_RX_DEFAULT;         // ESP32 RX <- IMU TX
+    int8_t diyPinButton = DIY_PIN_BUTTON_DEFAULT;        // Active low push button
+    int8_t diyPinStatusLed = DIY_PIN_STATUS_LED_DEFAULT;
+    bool diyStatusLedActiveLow = DIY_STATUS_LED_ACTIVE_LOW_DEFAULT;
+    int8_t diyPinBatteryAdc = DIY_PIN_BATTERY_ADC_DEFAULT; // Battery voltage through a divider
+    float diyBatteryDividerRatio = 2.0;                  // Vbat / Vadc
+    int8_t diyPinChargerStat = DIY_PIN_CHARGER_STAT_DEFAULT; // Charger STAT, low = charging
+    int8_t diyPinSdCs = DIY_PIN_SD_CS_DEFAULT;
+    int8_t diyPinSpiSck = DIY_PIN_SPI_SCK_DEFAULT;
+    int8_t diyPinSpiMosi = DIY_PIN_SPI_MOSI_DEFAULT;
+    int8_t diyPinSpiMiso = DIY_PIN_SPI_MISO_DEFAULT;
+    uint8_t diyDisplayType = 0;       // 0 = none, 1 = SSD1306/SH1106 128x64 I2C OLED, 2 = 64x48 I2C OLED
+    bool diyFuelGauge = true;         // Probe for a MAX17048 on I2C
+    uint8_t diyImuType = DIY_IMU_TYPE_DEFAULT; // DIY_IMU_TYPE_e: 0 = none
+    uint32_t diyImuBaud = 0;          // 0 = IMU default
+    float diyImuMountRoll = 0.0;      // IMU mounting rotation relative to the pole frame, degrees
+    float diyImuMountPitch = 0.0;
+    float diyImuMountYaw = 0.0;
+    uint8_t diyHeadingSource = 0;     // 0 = auto, 1 = GNSS motion (rocking / walking) only, 2 = dual-antenna receiver only
+    float diyTiltMaxDeg = 30.0;       // Above this tilt angle, positions are not corrected
+    float diyMotionHeadingMinSpeed = 0.3; // m/s needed before course-over-ground is trusted for heading
+
     // Add new settings to appropriate group above or create new group
     // Then also add to the same group in rtkSettingsEntries below
 } settings;
@@ -1292,6 +1346,7 @@ typedef enum
 typedef bool (* AFTER_CMD)(const char *settingName, void *settingData, int settingType);
 
 // Forward routines
+bool extPortAfterCommand(const char *settingName, void *settingData, int settingType);
 bool wifiAfterCommand(const char *settingName, void *settingData, int settingType);
 
 typedef struct
@@ -1325,8 +1380,9 @@ typedef struct
 #define COMMAND_DEVICE_NAME                (COMMAND_BLUETOOTH_ID - 1)           // -17 - 1 = -18
 #define COMMAND_DEVICE_ID                  (COMMAND_DEVICE_NAME - 1)            // -18 - 1 = -19
 #define COMMAND_TILT_STATE                 (COMMAND_DEVICE_ID - 1)              // -19 - 1 = -20
-#define COMMAND_UNKNOWN                    (COMMAND_TILT_STATE - 1)              // -20 - 1 = -21
-#define COMMAND_COUNT                      (-(COMMAND_UNKNOWN))                 // -21
+#define COMMAND_LOGGING_STATE              (COMMAND_TILT_STATE - 1)             // -20 - 1 = -21
+#define COMMAND_UNKNOWN                    (COMMAND_LOGGING_STATE - 1)          // -21 - 1 = -22
+#define COMMAND_COUNT                      (-(COMMAND_UNKNOWN))                 // -22
 
 // Exit types for processCommand
 typedef enum
@@ -1406,21 +1462,21 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
 //    i  d  i  v  i  c  r  F    X
 //    g  s  x  k  c  h  d  P    2  Type       Qual                Variable                  Name              afterSetCmd
     // Antenna
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _int16_t,  0, & settings.antennaHeight_mm, "antennaHeight", nullptr, },
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _float,    2, & settings.antennaPhaseCenter_mm, "antennaPhaseCenter", nullptr, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _int16_t,  0, & settings.antennaHeight_mm, "antennaHeight", gnssCmdUpdateFixedBase, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _float,    2, & settings.antennaPhaseCenter_mm, "antennaPhaseCenter", gnssCmdUpdateFixedBase, },
     { 1, 1, 0, 1, 1, 0, 1, ALL, 0, _uint16_t, 0, & settings.ARPLoggingInterval_s, "ARPLoggingInterval", nullptr, },
     { 1, 1, 0, 1, 1, 0, 1, ALL, 0, _bool,     0, & settings.enableARPLogging, "enableARPLogging", nullptr, },
 
     // Base operation
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, tCoordInp, 0, & settings.coordinateInputType, "coordinateInputType", nullptr, },
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   4, & settings.fixedAltitude, "fixedAltitude", nullptr, },
-    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.fixedBase, "fixedBase", nullptr, },
-    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.fixedBaseCoordinateType, "fixedBaseCoordinateType", nullptr, },
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   3, & settings.fixedEcefX, "fixedEcefX", nullptr, },
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   3, & settings.fixedEcefY, "fixedEcefY", nullptr, },
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   3, & settings.fixedEcefZ, "fixedEcefZ", nullptr, },
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   9, & settings.fixedLat, "fixedLat", nullptr, },
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   9, & settings.fixedLong, "fixedLong", nullptr, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   4, & settings.fixedAltitude, "fixedAltitude", gnssCmdUpdateFixedBase, },
+    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.fixedBase, "fixedBase", gnssCmdUpdateBaseType, },
+    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.fixedBaseCoordinateType, "fixedBaseCoordinateType", gnssCmdUpdateFixedBase, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   3, & settings.fixedEcefX, "fixedEcefX", gnssCmdUpdateFixedBase, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   3, & settings.fixedEcefY, "fixedEcefY", gnssCmdUpdateFixedBase, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   3, & settings.fixedEcefZ, "fixedEcefZ", gnssCmdUpdateFixedBase, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   9, & settings.fixedLat, "fixedLat", gnssCmdUpdateFixedBase, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _double,   9, & settings.fixedLong, "fixedLong", gnssCmdUpdateFixedBase, },
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _int,      0, & settings.observationSeconds, "observationSeconds", nullptr, },
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _float,    2, & settings.observationPositionAccuracy, "observationPositionAccuracy", nullptr, },
     { 0, 1, 0, 1, 0, 1, 1, ALL, 1, _float,    1, & settings.surveyInStartingAccuracy, "surveyInStartingAccuracy", nullptr, },
@@ -1460,7 +1516,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _int,      0, & settings.correctionsSourcesLifetime_s, "correctionsSourcesLifetime", nullptr, },
     { 1, 1, 1, 1, 1, 1, 1, ALL, 1, tCorrSPri, CORR_NUM, & settings.correctionsSourcesPriority, "correctionsPriority_", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.debugCorrections, "debugCorrections", nullptr, },
-    { 1, 1, 0, 1, 1, 0, 1, ALL, 0, _uint8_t,  0, & settings.enableExtCorrRadio, "enableExtCorrRadio", nullptr, }, // uint8_t needed for 254
+    { 1, 1, 0, 1, 1, 0, 1, ALL, 0, _uint8_t,  0, & settings.enableExtCorrRadio, "enableExtCorrRadio", gnssCmdUpdateSetting, }, // uint8_t needed for 254
 
 //                F
 //    i           a
@@ -1526,7 +1582,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.debugGnss, "debugGnss", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.debugGnssConfig, "debugGnssConfig", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enablePrintPosition, "enablePrintPosition", nullptr, },
-    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _uint16_t, 0, & settings.measurementRateMs, "measurementRateMs", nullptr, },
+    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _uint16_t, 0, & settings.measurementRateMs, "measurementRateMs", gnssCmdUpdateSetting, },
 
     // Hardware
     { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.defaultDoubleTapInterval_ms, "defaultDoubleTapInterval", nullptr, },
@@ -1670,7 +1726,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.handleGnssDataTaskCore, "handleGnssDataTaskCore", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.handleGnssDataTaskPriority, "handleGnssDataTaskPriority", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.i2cInterruptsCore, "i2cInterruptsCore", nullptr, },
-    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.measurementScale, "measurementScale", nullptr, }, //Don't show on Config
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.measurementScale, "measurementScale", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.printBootTimes, "printBootTimes", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.printPartitionTable, "printPartitionTable", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.printTaskStartStop, "printTaskStartStop", nullptr, },
@@ -1728,10 +1784,10 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _int,      0, & settings.gnssHandlerBufferSize, "gnssHandlerBufferSize", nullptr, },
 
     // Rover operation
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.dynamicModel, "dynamicModel", nullptr, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.dynamicModel, "dynamicModel", gnssCmdUpdateSetting, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enablePrintRoverAccuracy, "enablePrintRoverAccuracy", nullptr, },
-    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _int16_t,  0, & settings.minCN0, "minCN0", nullptr, }, // Not inWebConfig - createSettingsString gets from GNSS
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.minElev, "minElev", nullptr, },
+    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _int16_t,  0, & settings.minCN0, "minCN0", gnssCmdUpdateSetting, }, // Not inWebConfig - createSettingsString gets from GNSS
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.minElev, "minElev", gnssCmdUpdateSetting, },
 
     // RTC (Real Time Clock)
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enablePrintRtcSync, "enablePrintRtcSync", nullptr, },
@@ -1762,12 +1818,15 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 0, 1, ALL, 0, _bool,     0, & settings.forceResetOnSDFail, "forceResetOnSDFail", nullptr, },
 
     // Serial
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.dataPortBaud, "dataPortBaud", nullptr, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.dataPortBaud, "dataPortBaud", gnssCmdUpdateSetting, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.echoUserInput, "echoUserInput", nullptr, },
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enableGnssToUsbSerial, "enableGnssToUsbSerial", nullptr, },
-    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.radioPortBaud, "radioPortBaud", nullptr, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.radioPortBaud, "radioPortBaud", gnssCmdUpdateSetting, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _int16_t,  0, & settings.serialTimeoutGNSS, "serialTimeoutGNSS", nullptr, },
-    { 1, 1, 0, 0, 1, 0, 1, ALL, 0, _bool,     0, & settings.enableNmeaOnRadio, "enableNmeaOnRadio", nullptr, },
+    { 1, 1, 0, 0, 1, 0, 1, ALL, 0, _bool,     0, & settings.enableNmeaOnRadio, "enableNmeaOnRadio", gnssCmdUpdateSetting, },
+    { 0, 1, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.usbSerialBaud, "usbSerialBaud", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, ALL, 0, _bool,     0, & settings.enableExtPort, "enableExtPort", extPortAfterCommand, },
+    { 1, 1, 0, 0, 0, 0, 0, ALL, 0, _uint32_t, 0, & settings.extPortBaud, "extPortBaud", extPortAfterCommand, },
 
 //                F
 //    i           a
@@ -1788,6 +1847,8 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     // State
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enablePrintDuplicateStates, "enablePrintDuplicateStates", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enablePrintStates, "enablePrintStates", nullptr, },
+    // DEPRECATED as a way to change modes over the CLI: it only takes effect after a reset.
+    // Apps should use $SPSET,setState,<mode>, which changes modes without a reset (menuCommands.ino)
     { 0, 1, 0, 1, 1, 1, 1, ALL, 1, tSysState, 0, & settings.lastState, "lastState", nullptr, }, // Not inWebConfig - must be changed to 0:3 by createSettingsString
 
     // TCP Client
@@ -1845,7 +1906,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
 //    f  n  f  E  a  r  a
 //    i  d  i  v  i  c  r  F    X
 //    g  s  x  k  c  h  d  P    2  Type       Qual                Variable                  Name              afterSetCmd
-    { 1, 1, 0, 0, 0, 1, 0, NON, 0, _bool,     3, & settings.enableMultipathMitigation, "enableMultipathMitigation", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, NON, 0, _bool,     3, & settings.enableMultipathMitigation, "enableMultipathMitigation", gnssCmdUpdateSetting, },
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableImuCompensationDebug, "enableImuCompensationDebug", nullptr, },
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableImuDebug, "enableImuDebug", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableTiltCompensation, "enableTiltCompensation", nullptr, },
@@ -1853,7 +1914,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     // UM980 GNSS Receiver
 #ifdef  COMPILE_UM980
     { 1, 1, 1, 0, 0, 1, 0, U98, 0, tUmConst,  MAX_UM980_CONSTELLATIONS, & settings.um980Constellations, "constellation_", gnssCmdUpdateConstellations, },
-    { 1, 1, 0, 0, 0, 1, 0, U98, 0, _bool,     0, & settings.um980FixedBaseLLHSubtractSeparation, "um980FixedBaseLLHSubtractSeparation", nullptr },
+    { 1, 1, 0, 0, 0, 1, 0, U98, 0, _bool,     0, & settings.um980FixedBaseLLHSubtractSeparation, "um980FixedBaseLLHSubtractSeparation", gnssCmdUpdateFixedBase },
     { 0, 1, 1, 0, 0, 1, 0, U98, 0, tUmMRNmea, MAX_UM980_NMEA_MSG, & settings.um980MessageRatesNMEA, "messageRateNMEA_", gnssCmdUpdateMessageRates, },
     { 0, 1, 1, 0, 0, 1, 0, U98, 0, tUmMRBaRT, MAX_UM980_RTCM_MSG, & settings.um980MessageRatesRTCMBase, "messageRateRTCMBase_", gnssCmdUpdateMessageRates, },
     { 0, 1, 1, 0, 0, 1, 0, U98, 0, tUmMRRvRT, MAX_UM980_RTCM_MSG, & settings.um980MessageRatesRTCMRover, "messageRateRTCMRover_", gnssCmdUpdateMessageRates, },
@@ -1867,8 +1928,8 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.debugWifiState, "debugWifiState", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.enableCaptivePortal, "enableCaptivePortal", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint8_t,  0, & settings.wifiChannel, "wifiChannel", nullptr, },
-    { 1, 0, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.wifiConfigOverAP, "wifiConfigOverAP", nullptr, },
-    { 1, 1, 1, 1, 1, 1, 1, ALL, 1, tWiFiNet,  MAX_WIFI_NETWORKS, & settings.wifiNetworks, "wifiNetwork_", nullptr, },
+    { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.wifiConfigOverAP, "wifiConfigOverAP", nullptr, },
+    { 1, 1, 1, 1, 1, 1, 1, ALL, 1, tWiFiNet,  MAX_WIFI_NETWORKS, & settings.wifiNetworks, "wifiNetwork_", wifiAfterCommand, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.wifiConnectTimeoutMs, "wifiConnectTimeoutMs", nullptr, },
 
     { 1, 1, 0, 1, 1, 1, 1, ALL, 1, _bool,     0, & settings.outputTipAltitude, "outputTipAltitude", nullptr, },
@@ -1882,7 +1943,7 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
 
     // LoRa
     { 0, 0, 0, 0, 0, 1, 0, ALL, 0, _bool,     3, & settings.debugLora, "debugLora", nullptr, },
-    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableLora, "enableLora", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.enableLora, "enableLora", gnssCmdUpdateLora, },
     { 1, 1, 0, 0, 0, 1, 0, ALL, 0, _float,    3, & settings.loraCoordinationFrequency, "loraCoordinationFrequency", nullptr, },
     { 0, 1, 0, 0, 0, 1, 0, ALL, 0, _bool,     0, & settings.loraSaveSettingsToFlash, "loraSaveSettingsToFlash", nullptr, },
     { 1, 1, 0, 0, 0, 1, 0, NON, 0, _int,      0, & settings.loraSerialInteractionTimeout_s, "loraSerialInteractionTimeout", nullptr, },
@@ -1918,11 +1979,45 @@ const RTK_Settings_Entry rtkSettingsEntries[] =
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint16_t, 0, & settings.cliBlePrintDelay_ms, "cliBlePrintDelay", nullptr, },
     { 0, 0, 0, 1, 1, 1, 1, ALL, 1, _uint32_t, 0, & settings.gnssConfigureRequest, "gnssConfigureRequest", nullptr, },
 
-    { 1, 1, 0, 0, 0, 1, 1, HAS, 1, _int,      0, & settings.pppMode, "pppMode", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _int,      0, & settings.pppDatum, "pppDatum", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _int,      0, & settings.pppTimeout, "pppTimeout", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _float,    2, & settings.pppHorizontalConvergence, "pppHorizontalConvergence", nullptr, },
-    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _float,    2, & settings.pppVerticalConvergence, "pppVerticalConvergence", nullptr, },
+    { 1, 1, 0, 0, 0, 1, 1, HAS, 1, _int,      0, & settings.pppMode, "pppMode", gnssCmdUpdateSetting, },
+    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _int,      0, & settings.pppDatum, "pppDatum", gnssCmdUpdateSetting, },
+    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _int,      0, & settings.pppTimeout, "pppTimeout", gnssCmdUpdateSetting, },
+    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _float,    2, & settings.pppHorizontalConvergence, "pppHorizontalConvergence", gnssCmdUpdateSetting, },
+    { 1, 1, 0, 0, 0, 0, 1, HAS, 1, _float,    2, & settings.pppVerticalConvergence, "pppVerticalConvergence", gnssCmdUpdateSetting, },
+
+    // DIY builder. Names starting with "diy" are only available on RTK_DIY (see settingAvailableOnPlatform)
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyGnssType, "diyGnssType", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint32_t, 0, & settings.diyGnssBaud, "diyGnssBaud", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyGnssUart, "diyGnssUart", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyGnssRadioUart, "diyGnssRadioUart", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinGnssTx, "diyPinGnssTx", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinGnssRx, "diyPinGnssRx", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinGnssReset, "diyPinGnssReset", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinGnssPps, "diyPinGnssPps", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinI2cSda, "diyPinI2cSda", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinI2cScl, "diyPinI2cScl", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinImuTx, "diyPinImuTx", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinImuRx, "diyPinImuRx", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinButton, "diyPinButton", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinStatusLed, "diyPinStatusLed", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _bool,     0, & settings.diyStatusLedActiveLow, "diyStatusLedActiveLow", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinBatteryAdc, "diyPinBatteryAdc", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    2, & settings.diyBatteryDividerRatio, "diyBatteryDividerRatio", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinChargerStat, "diyPinChargerStat", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinSdCs, "diyPinSdCs", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinSpiSck, "diyPinSpiSck", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinSpiMosi, "diyPinSpiMosi", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _int8_t,   0, & settings.diyPinSpiMiso, "diyPinSpiMiso", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyDisplayType, "diyDisplayType", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _bool,     0, & settings.diyFuelGauge, "diyFuelGauge", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyImuType, "diyImuType", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint32_t, 0, & settings.diyImuBaud, "diyImuBaud", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    1, & settings.diyImuMountRoll, "diyImuMountRoll", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    1, & settings.diyImuMountPitch, "diyImuMountPitch", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    1, & settings.diyImuMountYaw, "diyImuMountYaw", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _uint8_t,  0, & settings.diyHeadingSource, "diyHeadingSource", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    1, & settings.diyTiltMaxDeg, "diyTiltMaxDeg", nullptr, },
+    { 1, 1, 0, 0, 0, 0, 0, NON, 0, _float,    2, & settings.diyMotionHeadingMinSpeed, "diyMotionHeadingMinSpeed", nullptr, },
 
     // Add new settings to appropriate group above or create new group
     // Then also add to the same group in settings above
@@ -1971,6 +2066,7 @@ struct struct_present
 
     bool imu_im19 = false;
     bool imu_zedf9r = false;
+    bool imu_diy = false; // DIY builder: low-cost IMU or receiver-internal tilt handled by DiyTilt.ino
 
     bool microSd = false;
     bool mosaicMicroSd = false;
@@ -2056,6 +2152,7 @@ struct struct_online
     bool webServer = false;
     bool authenticationCoPro = false; // MFi authentication
     bool imu_im19 = false;
+    bool imu_diy = false;
 } online;
 
 typedef uint8_t NetIndex_t;     // Index into the networkInterfaceTable
@@ -2652,6 +2749,9 @@ const uint8_t gpioExpanderSwitch_S5 = 7;         // Controls U61 switch 5: conne
 const uint8_t gpioExpanderNumSwitches = 8;
 
 bool usbSerialIsSelected = true;      // Goes false when switch U18 is moved from CH34x to LoRa
+uint32_t usbSerialBaudActive = 115200; // UART0 rate while connected to USB. Boot at 115200, beginUsbSerial() applies the setting
+uint32_t uart0BaudCurrent = 115200;    // Rate UART0 is currently running at. Maintained by uart0SetBaud()
+const uint32_t loraUart0Baud = 115200; // Torch: UART0 rate while U18 connects UART0 to LoRa
 
 //----------------------------------------
 // Peripherals
@@ -2726,5 +2826,21 @@ uint32_t otaFileBytes;
 // A plain global rather than a Settings member - it must never be sticky/NVM, always
 // starts disabled at boot so a forgotten 'Always update' override can't silently persist.
 bool otaDeveloperOptions = false;
+
+//----------------------------------------
+// Declare forward routines
+//----------------------------------------
+
+#ifdef COMPILE_NETWORK
+bool serverConnectUsingUrl(const char * subsystem,
+                           const char * chip,
+                           const char * url,
+                           NetworkClientSecure &secureClient,
+                           NetworkClient * &stream,
+                           HTTPClient &https,
+                           void (*addHeaders)(HTTPClient &https),
+                           t_http_codes expectedResponseCode,
+                           size_t &fileBytes);
+#endif // COMPILE_NETWORK
 
 #endif // __SETTINGS_H__

@@ -136,6 +136,9 @@ class GNSS_UM980 : GNSS
     bool setMinCN0(uint8_t cnoValue);
 
   public:
+    // DIY builder: send a raw Unicore command (UM981S tilt, UM982 heading logs). Returns true on OK
+    bool sendRawCommand(const char *command, uint16_t maxWaitMs = 1500);
+
     // Constructor
     GNSS_UM980() : GNSS()
     {

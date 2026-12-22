@@ -131,7 +131,9 @@ class BTClassicSerial : public virtual BTSerialInterface, public BluetoothSerial
 
     void enableSSP(bool inputCapability, bool outputCapability)
     {
+#ifdef CONFIG_BT_SSP_ENABLED // Not available on ESP32-S3 (no Bluetooth Classic)
         BluetoothSerial::enableSSP(inputCapability, outputCapability);
+#endif
     }
 
     bool aclConnected()
@@ -151,7 +153,9 @@ class BTClassicSerial : public virtual BTSerialInterface, public BluetoothSerial
 
     void onConfirmRequest(void (*cbPtr)(uint32_t))
     {
+#ifdef CONFIG_BT_SSP_ENABLED // Not available on ESP32-S3 (no Bluetooth Classic)
         BluetoothSerial::onConfirmRequest(cbPtr);
+#endif
     }
 
     void confirmReply(bool confirm)
@@ -161,7 +165,9 @@ class BTClassicSerial : public virtual BTSerialInterface, public BluetoothSerial
 
     void respondPasskey(uint32_t passkey)
     {
+#ifdef CONFIG_BT_SSP_ENABLED // Not available on ESP32-S3 (no Bluetooth Classic)
         BluetoothSerial::respondPasskey(passkey);
+#endif
     }
 
     void deleteAllBondedDevices()

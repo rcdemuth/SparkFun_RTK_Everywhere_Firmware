@@ -69,7 +69,13 @@ export type GnssChipId =
   | 'quectel_lg69t'
   | 'allystar_tau1308'
   | 'st_teseo_liv4f'
-  | 'navspark_nshp';
+  | 'navspark_nshp'
+  | 'bynav_m10_m20'
+  | 'um982'
+  | 'um960'
+  | 'lg580p'
+  | 'zed_x20p'
+  | 'allystar_tau1312';
 
 export interface GnssChipDefinition {
   id: GnssChipId;
@@ -101,6 +107,9 @@ export interface GnssChipDefinition {
   costRangeUSD?: string;
   pros?: string[];
   cons?: string[];
+  // DIY firmware: value of the diyGnssType setting (Firmware/RTK_Everywhere/DIY.h) and how it is driven
+  firmwareGnssType?: number;
+  firmwareSupport?: 'full' | 'generic' | 'none';
 }
 
 // -------------------------------------------------------------
@@ -228,7 +237,7 @@ export interface SystemConfiguration {
   tilt: {
     enabled: boolean;
     useOnboardImu: boolean;
-    externalImuType: 'none' | 'im19' | 'icm20948' | 'bno085';
+    externalImuType: 'none' | 'im19' | 'icm20948' | 'bno085' | 'hipnuc' | 'witmotion' | 'yesense' | 'ism330dhcx' | 'lsm6dsv16x' | 'icm42688';
     poleHeightMeters: number;
     leverArmX: number;
     leverArmY: number;

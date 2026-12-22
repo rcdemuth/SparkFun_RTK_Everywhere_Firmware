@@ -65,6 +65,22 @@ void GNSS_UM980::baseRtcmLowDataRate()
 //----------------------------------------
 // Connect to GNSS and identify particulars
 //----------------------------------------
+//----------------------------------------
+// The UM980 COM port connected to the ESP32: COM3 on the Torch, the user's choice on DIY builds
+//----------------------------------------
+const char *um980EspPort()
+{
+    static char port[5] = "COM3";
+    if (productVariant == RTK_DIY)
+        snprintf(port, sizeof(port), "COM%d", diyGnssEspUart());
+    return port;
+}
+
+bool GNSS_UM980::sendRawCommand(const char *command, uint16_t maxWaitMs)
+{
+    return (online.gnss && _um980) ? _um980->sendCommand(command, maxWaitMs) : false;
+}
+
 void GNSS_UM980::begin()
 {
     // During identifyBoard(), the GNSS UART and DR pins are set
@@ -185,9 +201,9 @@ bool GNSS_UM980::configureBase()
         firstTime = false;
     else // Skip these checks first time around. We need the setModel
     {
-        // If we are already in the appropriate base mode, no changes needed
-        if (settings.fixedBase == false && gnssInBaseSurveyInMode())
-            return (true);
+        // If we are already in fixed base mode, no changes needed. A survey-in is always restarted through
+        // setModel below: left in BASE TIME mode, the UM980 reports zero deviations and the new survey
+        // never leaves STATE_BASE_TEMP_SETTLE (ie, setState 1 during a survey-in)
         if (settings.fixedBase == true && gnssInBaseFixedMode())
             return (true);
     }
@@ -329,7 +345,16 @@ bool GNSS_UM980::configureRtcm1033()
                 settings.rtcm1033AntennaDescriptor,
                 settings.rtcm1033AntennaSerialNr,
                 settings.rtcm1033AntennaSetupID);
-        return _um980->sendCommand(antInfo); // Set antenna configuration
+        // Set antenna configuration. Older UM980 firmware (ie, 17548) never answers this command. Leaving the
+        // request pending would block every later mode change (Rover / Base wait for all requests to clear),
+        // so report it and give up.
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            if (_um980->sendCommand(antInfo))
+                return true;
+        }
+        systemPrintln("UM980 did not accept the RTCM 1033 antenna description (CONFIG BASEANTENNAMODEL). A UM980 "
+                      "firmware update may be needed.");
     }
 
     return true; // Return true to clear configuration
@@ -455,15 +480,15 @@ bool GNSS_UM980::fixedBaseStart()
     if (online.gnss == false)
         return (false);
 
-    // If we are already in the appropriate base mode, no changes needed
-    if (gnssInBaseFixedMode())
+    // If we are already in the appropriate base mode, using the current coordinates, no changes needed
+    if (gnssInBaseFixedMode() && gnssFixedBaseCoordinatesApplied())
         return (true);
 
     bool response = true;
 
     if (settings.fixedBaseCoordinateType == COORD_TYPE_ECEF)
     {
-        _um980->setModeBaseECEF(settings.fixedEcefX, settings.fixedEcefY, settings.fixedEcefZ);
+        response &= _um980->setModeBaseECEF(settings.fixedEcefX, settings.fixedEcefY, settings.fixedEcefZ);
     }
     else if (settings.fixedBaseCoordinateType == COORD_TYPE_GEODETIC)
     {
@@ -477,10 +502,30 @@ bool GNSS_UM980::fixedBaseStart()
         // If settings.um980FixedBaseLLHSubtractSeparation is true, subtract the separation before applying
         // If you use ECEF coordinates, the Base position correct
         if (settings.um980FixedBaseLLHSubtractSeparation)
-            totalFixedAltitude -= _um980->getGeoidalSeparation();
+        {
+            // The geoidal separation comes from the receiver's current position solution. Without a fix it is
+            // zero or stale, which would apply the wrong altitude. Because the coordinates are then recorded as
+            // applied, the wrong altitude would stick. Wait for a fix: returning false leaves the
+            // GNSS_CONFIG_BASE_FIXED request set so gnssUpdate() tries again.
+            if (isFixed() == false)
+            {
+                static uint32_t lastWaitPrint = 0;
+                if ((lastWaitPrint == 0) || ((millis() - lastWaitPrint) > 5000))
+                {
+                    lastWaitPrint = millis();
+                    systemPrintln("Fixed base: waiting for GNSS fix to determine the geoidal separation");
+                }
+                return (false);
+            }
 
-        _um980->setModeBaseGeodetic(settings.fixedLat, settings.fixedLong, totalFixedAltitude);
+            totalFixedAltitude -= _um980->getGeoidalSeparation();
+        }
+
+        response &= _um980->setModeBaseGeodetic(settings.fixedLat, settings.fixedLong, totalFixedAltitude);
     }
+
+    if (response == false)
+        systemPrintln("Fixed base start failed");
 
     return (response);
 }
@@ -1466,11 +1511,8 @@ void GNSS_UM980::menuGnssSpecificConfiguration()
         if (incoming == 1)
         {
             settings.um980FixedBaseLLHSubtractSeparation ^= 1;
-            // Change GNSS receiver configuration if the receiver is in Base mode, otherwise, just change setting
-            // This prevents a user, while in Rover mode, but changing a Base setting, from entering Base mode
-            // GNSS_CONFIG_BASE is ignored if we are already in Base mode. Use GNSS_CONFIG_BASE_FIXED
-            if (gnss->gnssInBaseFixedMode())
-                gnssConfigure(GNSS_CONFIG_BASE_FIXED); // Request receiver to use new settings
+            // Re-apply the fixed base coordinates if operating as a fixed base, otherwise, just change setting
+            gnssFixedBaseSettingsChanged();
         }
 
         else if (incoming == INPUT_RESPONSE_GETNUMBER_EXIT)
@@ -1589,11 +1631,15 @@ bool GNSS_UM980::setBaudRate(uint8_t uartNumber, uint32_t baudRate)
 //----------------------------------------
 bool GNSS_UM980::setBaudRateComm(uint32_t baudRate)
 {
+    if (productVariant == RTK_DIY)
+        return (setBaudRate(diyGnssEspUart(), baudRate)); // DIY: the COM port wired to the ESP32
     return (setBaudRate(3, baudRate));
 }
 
 bool GNSS_UM980::setBaudRateData(uint32_t baudRate)
 {
+    if (productVariant == RTK_DIY)
+        return true; // DIY: no dedicated DATA port
     return (setBaudRate(1, baudRate)); // The DATA port on the Torch is the USB C connector
 }
 
@@ -1792,9 +1838,13 @@ bool GNSS_UM980::setMessagesNMEA()
     {
         if (settings.um980MessageRatesNMEA[messageNumber] > 0)
         {
+            // Rates are seconds between outputs. GSV no faster than 1Hz.
+            float rate = settings.um980MessageRatesNMEA[messageNumber];
+            if ((rate < 1.0) && (strcmp(umMessagesNMEA[messageNumber].msgTextName, "GPGSV") == 0))
+                rate = 1.0;
+
             // If any one of the commands fails, report failure overall
-            response &= _um980->setNMEAPortMessage(umMessagesNMEA[messageNumber].msgTextName, "COM3",
-                                                   settings.um980MessageRatesNMEA[messageNumber]);
+            response &= _um980->setNMEAPortMessage(umMessagesNMEA[messageNumber].msgTextName, um980EspPort(), rate);
 
             if (response == false)
             {
@@ -1825,7 +1875,7 @@ bool GNSS_UM980::setMessagesNMEA()
         if (pointPerfectServiceUsesKeys() ||
             (settings.enableNtripClient == true && settings.ntripClient_TransmitGGA == true))
         {
-            response &= _um980->setNMEAPortMessage("GPGGA", "COM3", 1);
+            response &= _um980->setNMEAPortMessage("GPGGA", um980EspPort(), 1);
         }
     }
 
@@ -1833,7 +1883,7 @@ bool GNSS_UM980::setMessagesNMEA()
     {
         if (pointPerfectServiceUsesKeys())
         {
-            response &= _um980->setNMEAPortMessage("GPZDA", "COM3", 1);
+            response &= _um980->setNMEAPortMessage("GPZDA", um980EspPort(), 1);
         }
     }
 
@@ -1887,7 +1937,7 @@ bool GNSS_UM980::setMessagesRTCMBase()
         {
 
             // If any one of the commands fails, report failure overall
-            response &= _um980->setRTCMPortMessage(umMessagesRTCM[messageNumber].msgTextName, "COM3",
+            response &= _um980->setRTCMPortMessage(umMessagesRTCM[messageNumber].msgTextName, um980EspPort(),
                                                    settings.um980MessageRatesRTCMBase[messageNumber]);
 
             if (response == false)
@@ -1944,7 +1994,7 @@ bool GNSS_UM980::setMessagesRTCMRover()
     {
         if (settings.um980MessageRatesRTCMRover[messageNumber] > 0)
         {
-            response &= _um980->setRTCMPortMessage(umMessagesRTCM[messageNumber].msgTextName, "COM3",
+            response &= _um980->setRTCMPortMessage(umMessagesRTCM[messageNumber].msgTextName, um980EspPort(),
                                                    settings.um980MessageRatesRTCMRover[messageNumber]);
             if (response == false)
             {
@@ -1979,13 +2029,13 @@ bool GNSS_UM980::setMessagesRTCMRover()
     {
         // Force on any messages that are needed for PPL
         if (rtcm1019Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1019", "COM3", 1);
+            response &= _um980->setRTCMPortMessage("RTCM1019", um980EspPort(), 1);
         if (rtcm1020Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1020", "COM3", 1);
+            response &= _um980->setRTCMPortMessage("RTCM1020", um980EspPort(), 1);
         if (rtcm1042Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1042", "COM3", 1);
+            response &= _um980->setRTCMPortMessage("RTCM1042", um980EspPort(), 1);
         if (rtcm1046Enabled == false)
-            response &= _um980->setRTCMPortMessage("RTCM1046", "COM3", 1);
+            response &= _um980->setRTCMPortMessage("RTCM1046", um980EspPort(), 1);
     }
 
     if (response == true)
@@ -2148,11 +2198,15 @@ bool GNSS_UM980::reset()
     // Hardware reset the Torch in case UM980 is unresponsive
     if (productVariant == RTK_TORCH)
         digitalWrite(pin_GNSS_DR_Reset, LOW); // Tell UM980 and DR to reset
+    else if (productVariant == RTK_DIY)
+        gpioGnssReset(); // DIY: only if a reset pin is wired
 
     delay(500);
 
     if (productVariant == RTK_TORCH)
         digitalWrite(pin_GNSS_DR_Reset, HIGH); // Tell UM980 and DR to boot
+    else if (productVariant == RTK_DIY)
+        gpioGnssBoot();
 
     return true;
 }

@@ -1,0 +1,114 @@
+name: Release firmware
+
+# Push a tag like v3.51 (or run manually with a version) to:
+#  1. build every target in tools/targets.txt,
+#  2. publish a GitHub release on THIS repository with a .bin and a merged flash image per board,
+#  3. copy the binaries and one OTA CSV per board to the firmware-binaries branch, which is where the
+#     firmware's over-the-air update looks (OTA_GITHUB_RAW_BASE in RTK_Everywhere.ino).
+# Nothing is pushed to SparkFun. Version numbering: docs/FIRMWARE_UPDATES.md.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, MAJOR.MINOR (e.g. 3.51). Creates tag vMAJOR.MINOR'
+        required: true
+        type: string
+      prerelease:
+        description: 'Mark as a release candidate (OTA "use RC firmware" only)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      rc: ${{ steps.v.outputs.rc }}
+    steps:
+      - id: v
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then v="${GITHUB_REF_NAME#v}"; else v="${{ inputs.version }}"; fi
+          case "$v" in *-rc*|*RC*) rc=1;; *) rc=0;; esac
+          [ "${{ inputs.prerelease }}" = "true" ] && rc=1
+          v="${v%%-*}"
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+$' || { echo "::error::Version must be MAJOR.MINOR, got $v"; exit 1; }
+          echo "version=$v" >> $GITHUB_OUTPUT; echo "rc=$rc" >> $GITHUB_OUTPUT
+
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        target: [sparkfun-rtk, sparkfun-bluesmirf-v2, esp32-devkitc, esp32-wrover-devkit-16mb, cyd-esp32-2432s028, esp32-s3-devkitc-1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+            ~/.local/bin/arduino-cli
+          key: arduino-esp32-3.0.7-${{ hashFiles('tools/setup-toolchain.sh') }}
+      - run: tools/setup-toolchain.sh
+      - run: tools/build.sh ${{ matrix.target }}
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          ENABLE_DEVELOPER: ${{ needs.version.outputs.rc == '1' && 'true' || 'false' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: build/${{ matrix.target }}/
+          retention-days: 7
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Build the CRC tool
+        run: make -C Firmware/Tools File_CRC
+      - name: Prepare release files and OTA CSVs
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          RC: ${{ needs.version.outputs.rc }}
+        run: tools/release_prepare.sh dist out "$VERSION" "$RC"
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.version.outputs.version }}
+          RC: ${{ needs.version.outputs.rc }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then tag="${GITHUB_REF_NAME}"; else tag="v$VERSION"; [ "$RC" = "1" ] && tag="v$VERSION-rc"; fi
+          flags=""
+          [ "$RC" = "1" ] && flags="--prerelease"
+          git rev-parse "$tag" >/dev/null 2>&1 || { git tag "$tag"; git push origin "$tag"; }
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" $flags --title "DIY RTK firmware $tag" --notes-file out/RELEASE_NOTES.md --target "$GITHUB_SHA"
+          gh release upload "$tag" out/release/* --clobber
+      - name: Publish to the firmware-binaries branch (OTA source)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin firmware-binaries >/dev/null; then
+            git fetch origin firmware-binaries
+            git worktree add -B fb ../fb origin/firmware-binaries
+          else
+            git worktree add --detach ../fb
+            (cd ../fb && git checkout --orphan fb && git rm -rf -q . && printf '# OTA firmware for rcdemuth/SparkFun_RTK_Everywhere_Firmware\n\nWritten by .github/workflows/release.yml. Do not edit by hand.\n' > README.md)
+          fi
+          cp -r out/branch/. ../fb/
+          cd ../fb
+          git add -A
+          git commit -m "Firmware v${{ needs.version.outputs.version }}" || echo "Nothing to commit"
+          git push origin HEAD:firmware-binaries

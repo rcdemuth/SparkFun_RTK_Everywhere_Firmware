@@ -53,9 +53,9 @@ void menuSystem()
             systemPrint("mosaic-X5 L-Band: ");
 
             if (online.lband_gnss == true)
-                systemPrintln("Online - ");
+                systemPrint("Online - ");
             else
-                systemPrintln("Offline - ");
+                systemPrint("Offline - ");
 
             if (online.ppl == true)
                 systemPrint("Keys Good");
@@ -65,6 +65,7 @@ void menuSystem()
             systemPrint(" / Corrections Received");
             if (spartnCorrectionsReceived == false)
                 systemPrint(" Failed");
+            systemPrintln();
 
             // TODO : do we need to enable SBF LBandTrackerStatus so we can get CN0 ?
         }
@@ -187,6 +188,9 @@ void menuSystem()
 
         systemPrintln("h) Debug hardware");
 
+        if (productVariant == RTK_DIY)
+            systemPrintln("w) DIY hardware: board pins, GNSS receiver, IMU");
+
 #ifdef COMPILE_MENU_USER_PROFILES
         systemPrintln("l) Debug LFS and SD card files");
 #endif // COMPILE_MENU_USER_PROFILES
@@ -272,6 +276,8 @@ void menuSystem()
         }
         else if (incoming == 'h')
             menuDebugHardware();
+        else if ((incoming == 'w') && (productVariant == RTK_DIY))
+            menuDiyHardware();
 
 #ifdef COMPILE_MENU_USER_PROFILES
         else if (incoming == 'l')
@@ -893,7 +899,7 @@ void menuDebugHardware()
         else if (incoming == 'e')
         {
             systemPrintln("Erasing LittleFS and resetting");
-            LittleFS.format();
+            littleFsFormat();
             ESP.restart();
         }
 
@@ -1186,7 +1192,7 @@ void menuDebugSoftware()
         else if (incoming == 'e')
         {
             systemPrintln("Erasing LittleFS and resetting");
-            LittleFS.format();
+            littleFsFormat();
             ESP.restart();
         }
 

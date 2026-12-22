@@ -7,10 +7,14 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc && vite build",
     "lint": "tsc --noEmit",
-    "preview": "vite preview --host 0.0.0.0 --port 3000"
+    "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "firmware": "tools/build.sh",
+    "firmware:all": "tools/build.sh all",
+    "test:tilt": "tools/tilt_host_test/run.sh"
   },
   "dependencies": {
     "clsx": "^2.1.1",
+    "esptool-js": "^0.7.1",
     "lucide-react": "^1.16.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
