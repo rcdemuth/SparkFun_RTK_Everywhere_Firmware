@@ -164,6 +164,7 @@ So before this round the IM19 was the only working tilt path, the UM981S was onl
 
 - The CYD's TFT and touch screen, the T-Display-S3 parallel LCD and other TFTs are not driven yet (I2C OLEDs are). The board still works as a Bluetooth/Wi-Fi rover.
 - `GNSS_Generic` is rover-only. Base mode needs a full driver (LG290P, UM98x, ZED).
+- The DIY boot path was smoke-tested in Espressif QEMU up to Bluetooth start (QEMU has no radio), not on a physical board.
 - The low-cost IMU tilt filter is tested in simulation (`tools/tilt_host_test`, 54 cases, worst attitude-induced tip error 17 mm at up to 25° tilt) but **not yet on hardware**. Validate on a known mark before survey use (TILT.md).
 - The UM981S SLANTAPA height datum is not stated by Unicore; the firmware decides it from the GGA geoid separation.
 - Commands marked UNVERIFIED in [hardware/GNSS_PROTOCOLS.md](hardware/GNSS_PROTOCOLS.md) (ComNav port form, Bynav default baud, Allystar sub-IDs) need a bench test.

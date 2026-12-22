@@ -30,7 +30,6 @@ Every error found in the review, what it broke, and what was changed. "Before" i
 | F18 | Docs | The Quectel forum's "HAS" example `$PQTMCFGPPP,W,1,2,...` actually selects B2b PPP. | Wrong PPP service. | Noted in hardware/GNSS_PROTOCOLS.md. The firmware uses upstream's correct mode 2 (E6 HAS). |
 | F19 | Firmware (DIY) | Found by booting in QEMU: on a board with no I2C pins (BlueSMiRF, CYD) `beginI2CTask()` waited forever. The I2C task finished before the start-wait loop saw it running. | Boot hang | The I2C task is not started when DIY I2C pins are unassigned. |
 | F20 | Firmware (DIY) | `beginSystemState()`, the ports menu, the corrections-port lookup, LG290P defaults, mosaic COM handling and `imuReset()` had no branch for the new variant. | "Unknown product variant", "Uncaught platform" and wrong defaults | DIY branches added. |
-| F21 | Release workflow | (new code) The prerelease tag name did not match the pushed tag. | Would create a second tag | `release.yml` uses the pushed tag. |
 
 Checked and found correct, no change:
 
