@@ -276,6 +276,113 @@
 #ifndef DIY_HW_LED_ACTIVE_LOW_MASK
 #define DIY_HW_LED_ACTIVE_LOW_MASK 3
 #endif
+#ifndef DIY_PIN_BEEPER
+#define DIY_PIN_BEEPER 26
+#endif
+#elif defined(BOARD_CYD_ESP32_3248S035) || defined(BOARD_ID_CYD_ESP32_3248S035) || defined(BOARD_ID_CYD_ESP32_3248S035R) || defined(BOARD_ID_CYD_ESP32_3248S035C)
+// Cheap Yellow Display 3.5 in ESP32-3248S035R / C (ST7796 480x320) [C]
+#define DIY_BOARD 1
+#define DIY_BOARD_ID "cyd-esp32-3248s035"
+#define DIY_BOARD_NAME "Cheap Yellow Display 3.5 in ESP32-3248S035R / C (ST7796 480x320)"
+#define DIY_BOARD_FLASH_MB 4
+#define DIY_BOARD_PSRAM_MB 0
+#define DIY_BOARD_BT_CLASSIC 1
+#ifndef DIY_PIN_GNSS_TX
+#define DIY_PIN_GNSS_TX 22
+#endif
+#ifndef DIY_PIN_GNSS_RX
+#define DIY_PIN_GNSS_RX 35
+#endif
+#ifndef DIY_PIN_GNSS_PPS
+#define DIY_PIN_GNSS_PPS 21
+#endif
+#ifndef DIY_PIN_SD_CS
+#define DIY_PIN_SD_CS 5
+#endif
+#ifndef DIY_PIN_SPI_SCK
+#define DIY_PIN_SPI_SCK 18
+#endif
+#ifndef DIY_PIN_SPI_MOSI
+#define DIY_PIN_SPI_MOSI 23
+#endif
+#ifndef DIY_PIN_SPI_MISO
+#define DIY_PIN_SPI_MISO 19
+#endif
+#ifndef DIY_HW_DISPLAY_TYPE
+#define DIY_HW_DISPLAY_TYPE 21
+#endif
+#ifndef DIY_HW_DISPLAY_ROTATION
+#define DIY_HW_DISPLAY_ROTATION 1
+#endif
+#ifndef DIY_PIN_DISP_CS
+#define DIY_PIN_DISP_CS 15
+#endif
+#ifndef DIY_PIN_DISP_DC
+#define DIY_PIN_DISP_DC 2
+#endif
+#ifndef DIY_PIN_DISP_BL
+#define DIY_PIN_DISP_BL 27
+#endif
+#ifndef DIY_PIN_DISP_SCK
+#define DIY_PIN_DISP_SCK 14
+#endif
+#ifndef DIY_PIN_DISP_MOSI
+#define DIY_PIN_DISP_MOSI 13
+#endif
+#ifndef DIY_PIN_DISP_MISO
+#define DIY_PIN_DISP_MISO 12
+#endif
+#ifndef DIY_HW_TOUCH_TYPE
+#define DIY_HW_TOUCH_TYPE 1
+#endif
+#ifndef DIY_PIN_TOUCH_CS
+#define DIY_PIN_TOUCH_CS 33
+#endif
+#ifndef DIY_PIN_TOUCH_IRQ
+#define DIY_PIN_TOUCH_IRQ 36
+#endif
+#ifndef DIY_PIN_TOUCH_RST
+#define DIY_PIN_TOUCH_RST 25
+#endif
+#ifndef DIY_PIN_TOUCH_SCK
+#define DIY_PIN_TOUCH_SCK 14
+#endif
+#ifndef DIY_PIN_TOUCH_MOSI
+#define DIY_PIN_TOUCH_MOSI 13
+#endif
+#ifndef DIY_PIN_TOUCH_MISO
+#define DIY_PIN_TOUCH_MISO 12
+#endif
+#ifndef DIY_PIN_BTN0
+#define DIY_PIN_BTN0 0
+#endif
+#ifndef DIY_HW_BTN_FUNC0
+#define DIY_HW_BTN_FUNC0 2
+#endif
+#ifndef DIY_PIN_STATUS_LED
+#define DIY_PIN_STATUS_LED 17
+#endif
+#ifndef DIY_HW_STATUS_LED_ACTIVE_LOW
+#define DIY_HW_STATUS_LED_ACTIVE_LOW true
+#endif
+#ifndef DIY_PIN_LED0
+#define DIY_PIN_LED0 16
+#endif
+#ifndef DIY_HW_LED_FUNC0
+#define DIY_HW_LED_FUNC0 3
+#endif
+#ifndef DIY_PIN_LED1
+#define DIY_PIN_LED1 4
+#endif
+#ifndef DIY_HW_LED_FUNC1
+#define DIY_HW_LED_FUNC1 4
+#endif
+#ifndef DIY_HW_LED_ACTIVE_LOW_MASK
+#define DIY_HW_LED_ACTIVE_LOW_MASK 3
+#endif
+#ifndef DIY_PIN_BEEPER
+#define DIY_PIN_BEEPER 26
+#endif
 #elif defined(BOARD_ESP32_S3_DEVKITC_1) || defined(BOARD_ID_ESP32_S3_DEVKITC_1)
 // ESP32-S3-DevKitC-1 N16R8 (and YD-ESP32-S3 clones) [V]
 #define DIY_BOARD 1
@@ -961,6 +1068,18 @@
 #endif
 #ifndef DIY_PIN_I2C_SCL
 #define DIY_PIN_I2C_SCL 15
+#endif
+#ifndef DIY_PIN_SD_CS
+#define DIY_PIN_SD_CS 47
+#endif
+#ifndef DIY_PIN_SPI_SCK
+#define DIY_PIN_SPI_SCK 38
+#endif
+#ifndef DIY_PIN_SPI_MOSI
+#define DIY_PIN_SPI_MOSI 40
+#endif
+#ifndef DIY_PIN_SPI_MISO
+#define DIY_PIN_SPI_MISO 39
 #endif
 #ifndef DIY_PIN_BATTERY_ADC
 #define DIY_PIN_BATTERY_ADC 9
@@ -1688,6 +1807,9 @@
 #ifndef DIY_HW_LED_ACTIVE_LOW_MASK
 #define DIY_HW_LED_ACTIVE_LOW_MASK 0
 #endif
+#ifndef DIY_PIN_BEEPER
+#define DIY_PIN_BEEPER -1
+#endif
 #ifndef DIY_HW_STRIP_TYPE
 #define DIY_HW_STRIP_TYPE 0
 #endif
@@ -2150,6 +2272,11 @@
 #define DIY_HW_LED_ACTIVE_LOW_MASK_DEFAULT DIY_HW_LED_ACTIVE_LOW_MASK
 #else
 #define DIY_HW_LED_ACTIVE_LOW_MASK_DEFAULT 0
+#endif
+#ifdef DIY_BOARD
+#define DIY_PIN_BEEPER_DEFAULT DIY_PIN_BEEPER
+#else
+#define DIY_PIN_BEEPER_DEFAULT -1
 #endif
 #ifdef DIY_BOARD
 #define DIY_HW_STRIP_TYPE_DEFAULT DIY_HW_STRIP_TYPE

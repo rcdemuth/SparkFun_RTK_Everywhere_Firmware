@@ -395,7 +395,8 @@ bool diyDisplayStart(const DiyDisplayConfig &c, char *err, size_t errLen)
     case DIY_DISPLAY_ST7789_240X320:
     case DIY_DISPLAY_ST7789_135X240:
     case DIY_DISPLAY_ST7789_172X320:
-    case DIY_DISPLAY_ST7735S_128X160: {
+    case DIY_DISPLAY_ST7735S_128X160:
+    case DIY_DISPLAY_ST7796_320X480: {
         if (c.dc < 0 || !c.spi)
         {
             snprintf(err, errLen, "TFT needs DC and SPI pins (and a free SPI bus)");
@@ -419,6 +420,9 @@ bool diyDisplayStart(const DiyDisplayConfig &c, char *err, size_t errLen)
             break;
         case DIY_DISPLAY_ST7789_172X320: // Waveshare 1.47": offsets 34/0
             tft = new Arduino_ST7789(bus, c.rst, r, c.invert, 172, 320, 34, 0, 34, 0);
+            break;
+        case DIY_DISPLAY_ST7796_320X480: // CYD ESP32-3248S035
+            tft = new Arduino_ST7796(bus, c.rst, r, c.invert, 320, 480);
             break;
         default:
             tft = new Arduino_ST7735(bus, c.rst, r, c.invert, 128, 160);

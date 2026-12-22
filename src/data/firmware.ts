@@ -91,12 +91,14 @@ export const FW_DISPLAY_TYPES: FirmwareOption[] = list([
   'LCD 1602 I2C (PCF8574)',
   'LCD 1602 parallel 4-bit',
   'E-paper 2.13 in Heltec V1.1+',
+  'ST7796 320x480 SPI TFT (3.5 in CYD)',
 ]);
 export const FW_TOUCH_TYPES: FirmwareOption[] = list([
   'None',
   'XPT2046 resistive (SPI)',
   'FT6336 / FT5x06 capacitive (I2C 0x38)',
   'CST816 capacitive (I2C 0x15)',
+  'GT911 capacitive (I2C 0x5D / 0x14)',
 ]);
 export const FW_LORA_TYPES: FirmwareOption[] = list([
   'None',
@@ -217,6 +219,7 @@ export const FW_PIN_SETTINGS: FirmwarePinSetting[] = [
   { key: 'led1', label: 'LED 2', group: 'Buttons and LEDs' },
   { key: 'led2', label: 'LED 3', group: 'Buttons and LEDs' },
   { key: 'led3', label: 'LED 4', group: 'Buttons and LEDs' },
+  { key: 'beeper', label: 'Beeper / speaker (tone)', group: 'Buttons and LEDs' },
   { key: 'stripData', label: 'Strip data', group: 'Buttons and LEDs' },
   { key: 'stripClk', label: 'Strip clock (APA102)', group: 'Buttons and LEDs' },
   { key: 'loraCs', label: 'LoRa CS / NSS', group: 'LoRa corrections link' },

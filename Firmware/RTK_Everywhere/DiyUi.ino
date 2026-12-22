@@ -427,6 +427,7 @@ static void diyButtonFunction(uint8_t func, bool longPress, bool singleMenuButto
 struct DiyButton
 {
     int8_t pin;
+    bool activeHigh;
     uint8_t func;
     bool down;
     bool longDone;
@@ -443,13 +444,13 @@ static void diyButtonsBegin()
     bool haveNext = false;
     for (int i = 0; i < 4; i++)
     {
-        diyButtons[i] = {pins[i], funcs[i], false, false, 0, 0};
+        diyButtons[i] = {pins[i], (bool)((settings.diyBtnActiveHighMask >> i) & 1), funcs[i], false, false, 0, 0};
         if (pins[i] < 0 || funcs[i] == DIY_BTN_NONE)
         {
             diyButtons[i].pin = -1;
             continue;
         }
-        pinMode(pins[i], INPUT_PULLUP);
+        pinMode(pins[i], ((settings.diyBtnPullDownMask >> i) & 1) ? INPUT_PULLDOWN : INPUT_PULLUP);
         if (funcs[i] >= DIY_BTN_MENU_NEXT && funcs[i] <= DIY_BTN_MENU_BACK)
             menuButtons++;
         if (funcs[i] == DIY_BTN_MENU_NEXT)
@@ -465,7 +466,7 @@ static void diyButtonsUpdate()
     {
         if (b.pin < 0)
             continue;
-        bool down = digitalRead(b.pin) == LOW;
+        bool down = digitalRead(b.pin) == (b.activeHigh ? HIGH : LOW);
         if (down != b.down && (now - b.changeMs) > 30)
         {
             b.changeMs = now;
@@ -499,7 +500,7 @@ static inline int diyGpioLevel(int pin)
     return (pin < 32) ? ((REG_READ(GPIO_IN_REG) >> pin) & 1) : ((REG_READ(GPIO_IN1_REG) >> (pin - 32)) & 1);
 }
 static int32_t diyEncLast = 0;
-static DiyButton diyEncButton = {-1, 0, false, false, 0, 0};
+static DiyButton diyEncButton = {-1, false, 0, false, false, 0, 0};
 
 static void diyEncIsr()
 {
@@ -584,15 +585,39 @@ static void diyKeypadBegin()
     }
 }
 
+// PCF8574 keypad backpack: rows on P0-P3 (driven low one at a time), columns on P4-P7 (quasi-bidirectional, read)
+static char diyKeypadI2cScan()
+{
+    TwoWire *w = online.i2c ? i2c_0 : nullptr;
+    if (!w)
+        return 0;
+    uint8_t addr = settings.diyKeypadI2cAddr;
+    for (int r = 0; r < 4; r++)
+    {
+        w->beginTransmission(addr);
+        w->write((uint8_t)(0xFF & ~(1 << r)));
+        if (w->endTransmission() != 0)
+            return 0;
+        if (w->requestFrom(addr, (uint8_t)1) != 1)
+            return 0;
+        uint8_t v = w->read();
+        for (int c = 0; c < 4; c++)
+            if (!(v & (0x10 << c)))
+                return diyKeys[r][c];
+    }
+    return 0;
+}
+
 static void diyKeypadUpdate()
 {
     int8_t r[4] = {settings.diyPinKeyR0, settings.diyPinKeyR1, settings.diyPinKeyR2, settings.diyPinKeyR3};
     int8_t c[4] = {settings.diyPinKeyC0, settings.diyPinKeyC1, settings.diyPinKeyC2, settings.diyPinKeyC3};
-    if (r[0] < 0 || c[0] < 0 || (millis() - diyKeyScanMs) < 25)
+    bool i2cKeypad = settings.diyKeypadI2cAddr != 0;
+    if ((!i2cKeypad && (r[0] < 0 || c[0] < 0)) || (millis() - diyKeyScanMs) < 25)
         return;
     diyKeyScanMs = millis();
-    char key = 0;
-    for (int i = 0; i < 4 && !key; i++)
+    char key = i2cKeypad ? diyKeypadI2cScan() : 0;
+    for (int i = 0; i < 4 && !key && !i2cKeypad; i++)
     {
         if (r[i] < 0)
             continue;
@@ -746,6 +771,53 @@ static bool diyTouchRead(int &x, int &y)
                 ny = (int)((long)(3700 - ry) * nh / 3500);
             }
         }
+    }
+    else if (diyTouchWire && settings.diyTouchType == DIY_TOUCH_GT911)
+    {
+        // GT911: status 0x814E (bit 7 ready, bits 0-3 points), first point X/Y little-endian at 0x8150
+        static uint8_t gtAddr = 0;
+        for (uint8_t a : {(uint8_t)0x5D, (uint8_t)0x14})
+        {
+            if (gtAddr)
+                break;
+            diyTouchWire->beginTransmission(a);
+            if (diyTouchWire->endTransmission() == 0)
+                gtAddr = a;
+        }
+        if (!gtAddr)
+            return false;
+        uint8_t b[5];
+        diyTouchWire->beginTransmission(gtAddr);
+        diyTouchWire->write(0x81);
+        diyTouchWire->write(0x4E);
+        if (diyTouchWire->endTransmission(false) != 0 || diyTouchWire->requestFrom(gtAddr, (uint8_t)5) != 5)
+            return false;
+        for (int i = 0; i < 5; i++)
+            b[i] = diyTouchWire->read(); // 0x814E status, 0x814F track id, 0x8150-0x8153 X, Y
+        if (b[0] & 0x80)
+        {
+            diyTouchWire->beginTransmission(gtAddr);
+            diyTouchWire->write(0x81);
+            diyTouchWire->write(0x4E);
+            diyTouchWire->write(0x00); // release the buffer
+            diyTouchWire->endTransmission();
+        }
+        pressed = (b[0] & 0x80) && (b[0] & 0x0F);
+        if (pressed)
+        {
+            uint8_t p[4];
+            diyTouchWire->beginTransmission(gtAddr);
+            diyTouchWire->write(0x81);
+            diyTouchWire->write(0x50);
+            if (diyTouchWire->endTransmission(false) != 0 || diyTouchWire->requestFrom(gtAddr, (uint8_t)4) != 4)
+                return false;
+            for (int i = 0; i < 4; i++)
+                p[i] = diyTouchWire->read();
+            nx = p[0] | (p[1] << 8);
+            ny = p[2] | (p[3] << 8);
+        }
+        else if (!(b[0] & 0x80))
+            return false; // no new data: keep the previous state
     }
     else if (diyTouchWire)
     {

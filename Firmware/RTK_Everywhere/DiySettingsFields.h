@@ -78,9 +78,12 @@ int8_t diyPinBtn2 = DIY_PIN_BTN2_DEFAULT; // Button 3
 uint8_t diyBtnFunc2 = DIY_HW_BTN_FUNC2_DEFAULT; // Button 3 function
 int8_t diyPinBtn3 = DIY_PIN_BTN3_DEFAULT; // Button 4
 uint8_t diyBtnFunc3 = DIY_HW_BTN_FUNC3_DEFAULT; // Button 4 function
+uint8_t diyBtnActiveHighMask = 0; // Buttons that read HIGH when pressed (bit mask, button 1 = 1)
+uint8_t diyBtnPullDownMask = 0; // Buttons with the internal pull-down (bit mask)
 int8_t diyPinEncA = DIY_PIN_ENC_A_DEFAULT; // Rotary encoder A (EC11)
 int8_t diyPinEncB = DIY_PIN_ENC_B_DEFAULT; // Rotary encoder B
 int8_t diyPinEncBtn = DIY_PIN_ENC_BTN_DEFAULT; // Rotary encoder push
+uint8_t diyKeypadI2cAddr = 0; // I2C keypad address (decimal, 0 = GPIO keypad)
 int8_t diyPinKeyR0 = DIY_PIN_KEY_R0_DEFAULT; // Keypad row 1
 int8_t diyPinKeyR1 = DIY_PIN_KEY_R1_DEFAULT; // Keypad row 2
 int8_t diyPinKeyR2 = DIY_PIN_KEY_R2_DEFAULT; // Keypad row 3
@@ -100,6 +103,7 @@ uint8_t diyLedFunc2 = DIY_HW_LED_FUNC2_DEFAULT; // LED 3 function
 int8_t diyPinLed3 = DIY_PIN_LED3_DEFAULT; // LED 4
 uint8_t diyLedFunc3 = DIY_HW_LED_FUNC3_DEFAULT; // LED 4 function
 uint8_t diyLedActiveLowMask = DIY_HW_LED_ACTIVE_LOW_MASK_DEFAULT; // Active-low LEDs (bit mask, LED1 = 1)
+int8_t diyPinBeeper = DIY_PIN_BEEPER_DEFAULT; // Beeper / speaker (tone)
 uint8_t diyStripType = DIY_HW_STRIP_TYPE_DEFAULT; // Addressable LED strip
 int8_t diyPinStripData = DIY_PIN_STRIP_DATA_DEFAULT; // Strip data
 int8_t diyPinStripClk = DIY_PIN_STRIP_CLK_DEFAULT; // Strip clock (APA102)

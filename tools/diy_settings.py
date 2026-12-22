@@ -31,8 +31,9 @@ DISPLAY = ["None", "OLED 128x64 (SparkFun screens)", "OLED 64x48 (SparkFun scree
            "ST7789 240x320 SPI TFT", "ST7789 135x240 SPI TFT (T-Display)", "ST7789 172x320 SPI TFT (Waveshare 1.47)",
            "ST7789 170x320 parallel TFT (T-Display-S3)", "ST7735S 128x160 SPI TFT", "E-paper 2.13 in SSD1680",
            "E-paper 1.54 in SSD1681", "E-paper 2.9 in SSD1680", "LCD 1602 I2C (PCF8574)", "LCD 1602 parallel 4-bit",
-           "E-paper 2.13 in Heltec V1.1+"]
-TOUCH = ["None", "XPT2046 resistive (SPI)", "FT6336 / FT5x06 capacitive (I2C 0x38)", "CST816 capacitive (I2C 0x15)"]
+           "E-paper 2.13 in Heltec V1.1+", "ST7796 320x480 SPI TFT (3.5 in CYD)"]
+TOUCH = ["None", "XPT2046 resistive (SPI)", "FT6336 / FT5x06 capacitive (I2C 0x38)", "CST816 capacitive (I2C 0x15)",
+         "GT911 capacitive (I2C 0x5D / 0x14)"]
 LORA = ["None", "SX1262 (SPI)", "SX1276 / SX1278 (SPI)", "EBYTE E22 (UART)", "EBYTE E32 (UART)", "REYAX RYLR998 / RYLR896 (UART)"]
 BTN = ["None", "Power / sleep", "Menu next", "Menu previous", "Menu select", "Menu back", "Rover / Base switch",
        "Bluetooth mode switch", "Bluetooth pairing", "Firmware update (Web Config)", "Mark waypoint", "Restart tilt alignment",
@@ -139,8 +140,14 @@ pin("button", "Mode button (upstream behaviour)", "Buttons and LEDs")
 for i in range(4):
     pin("btn%d" % i, "Button %d" % (i + 1), "Buttons and LEDs")
     hw("btnFunc%d" % i, "uint8_t", "_uint8_t", "Button %d function" % (i + 1), "Buttons and LEDs", "select", BTN)
+plain("diyBtnActiveHighMask", "uint8_t", "_uint8_t", "0", "Buttons that read HIGH when pressed (bit mask, button 1 = 1)",
+      "Buttons and LEDs", "number", help="Normally-closed switches to ground, or switches to 3.3 V. Default: pressed = LOW.")
+plain("diyBtnPullDownMask", "uint8_t", "_uint8_t", "0", "Buttons with the internal pull-down (bit mask)", "Buttons and LEDs",
+      "number", help="For switches to 3.3 V. Default: internal pull-up.")
 for k, l in [("encA", "Rotary encoder A (EC11)"), ("encB", "Rotary encoder B"), ("encBtn", "Rotary encoder push")]:
     pin(k, l, "Buttons and LEDs")
+plain("diyKeypadI2cAddr", "uint8_t", "_uint8_t", "0", "I2C keypad address (decimal, 0 = GPIO keypad)", "Buttons and LEDs",
+      "number", help="4x4 keypad on a PCF8574 (rows P0-P3, columns P4-P7), e.g. 32 (0x20) or 56 (0x38), on the main I2C bus.")
 for i in range(4):
     pin("keyR%d" % i, "Keypad row %d" % (i + 1), "Buttons and LEDs")
 for i in range(4):
@@ -151,6 +158,7 @@ for i in range(4):
     pin("led%d" % i, "LED %d" % (i + 1), "Buttons and LEDs")
     hw("ledFunc%d" % i, "uint8_t", "_uint8_t", "LED %d function" % (i + 1), "Buttons and LEDs", "select", LED)
 hw("ledActiveLowMask", "uint8_t", "_uint8_t", "Active-low LEDs (bit mask, LED1 = 1)", "Buttons and LEDs", "number")
+pin("beeper", "Beeper / speaker (tone)", "Buttons and LEDs", "Passive buzzer or speaker amplifier input (CYD: GPIO26). Uses the upstream beeps.")
 hw("stripType", "uint8_t", "_uint8_t", "Addressable LED strip", "Buttons and LEDs", "select", STRIP)
 pin("stripData", "Strip data", "Buttons and LEDs")
 pin("stripClk", "Strip clock (APA102)", "Buttons and LEDs")

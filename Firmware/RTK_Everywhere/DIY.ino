@@ -318,6 +318,15 @@ void diyApplySettings()
         bluetoothLedOn();
     }
 
+    // Beeper (passive buzzer or speaker amplifier): the upstream beeps use tone() on it
+    if (settings.diyPinBeeper >= 0)
+    {
+        pin_beeper = settings.diyPinBeeper;
+        present.beeper = true;
+        pinMode(pin_beeper, OUTPUT);
+        digitalWrite(pin_beeper, LOW);
+    }
+
     // Charger STAT (low = charging), reported like the Facet FP STAT input
     pin_powerAdapterDetect = settings.diyPinChargerStat;
     if (pin_powerAdapterDetect != PIN_UNDEFINED)

@@ -17,9 +17,9 @@ static const char *const diyOpt0[] = {"Auto-detect (LG290P, ZED-F9P/X20P, UM98x)
 static const char *const diyOpt1[] = {"None", "Heltec Vext (enable pin, low = on)", "Enable pin high (LilyGO PIN_POWER_ON)", "M5Stack CoreS3 (AXP2101 + AW9523B)", "M5Stack Core2 (AXP192 / AXP2101)", "LilyGO T-Beam Supreme (AXP2101)"};
 static const char *const diyOpt2[] = {"None", "FMI IM19 (UART)", "Receiver internal tilt (UM981S)", "Hipnuc CH040 / HI12 / CH010 (UART)", "WitMotion HWT901B / WT901C (UART)", "BNO085 / BNO086 UART-RVC (bubble level grade)", "Yesense YIS130 / YIS100 (UART, experimental)", "ST ISM330DHCX / ASM330LHHX / LSM6DSOX (I2C)", "ST LSM6DSV16X (I2C)", "TDK ICM-42688-P (I2C)", "TDK ICM-20948 (I2C)", "BNO085 / BNO086 (I2C, SH-2)", "MPU-6050 / MPU-6500 / MPU-9250 (I2C)"};
 static const char *const diyOpt3[] = {"Auto", "GNSS motion (rock the pole or walk)", "Dual-antenna receiver only"};
-static const char *const diyOpt4[] = {"None", "OLED 128x64 (SparkFun screens)", "OLED 64x48 (SparkFun screens)", "SSD1306 128x64 I2C OLED", "SH1106 128x64 I2C OLED (1.3 in)", "SSD1306 72x40 I2C OLED (0.42 in)", "SSD1306 128x32 I2C OLED", "SSD1315 128x64 OLED (keypad / encoder boards)", "ILI9341 240x320 SPI TFT", "ILI9342C 320x240 SPI TFT (M5Stack)", "ST7789 240x320 SPI TFT", "ST7789 135x240 SPI TFT (T-Display)", "ST7789 172x320 SPI TFT (Waveshare 1.47)", "ST7789 170x320 parallel TFT (T-Display-S3)", "ST7735S 128x160 SPI TFT", "E-paper 2.13 in SSD1680", "E-paper 1.54 in SSD1681", "E-paper 2.9 in SSD1680", "LCD 1602 I2C (PCF8574)", "LCD 1602 parallel 4-bit", "E-paper 2.13 in Heltec V1.1+"};
+static const char *const diyOpt4[] = {"None", "OLED 128x64 (SparkFun screens)", "OLED 64x48 (SparkFun screens)", "SSD1306 128x64 I2C OLED", "SH1106 128x64 I2C OLED (1.3 in)", "SSD1306 72x40 I2C OLED (0.42 in)", "SSD1306 128x32 I2C OLED", "SSD1315 128x64 OLED (keypad / encoder boards)", "ILI9341 240x320 SPI TFT", "ILI9342C 320x240 SPI TFT (M5Stack)", "ST7789 240x320 SPI TFT", "ST7789 135x240 SPI TFT (T-Display)", "ST7789 172x320 SPI TFT (Waveshare 1.47)", "ST7789 170x320 parallel TFT (T-Display-S3)", "ST7735S 128x160 SPI TFT", "E-paper 2.13 in SSD1680", "E-paper 1.54 in SSD1681", "E-paper 2.9 in SSD1680", "LCD 1602 I2C (PCF8574)", "LCD 1602 parallel 4-bit", "E-paper 2.13 in Heltec V1.1+", "ST7796 320x480 SPI TFT (3.5 in CYD)"};
 static const char *const diyOpt5[] = {"Main I2C bus", "Second I2C bus"};
-static const char *const diyOpt6[] = {"None", "XPT2046 resistive (SPI)", "FT6336 / FT5x06 capacitive (I2C 0x38)", "CST816 capacitive (I2C 0x15)"};
+static const char *const diyOpt6[] = {"None", "XPT2046 resistive (SPI)", "FT6336 / FT5x06 capacitive (I2C 0x38)", "CST816 capacitive (I2C 0x15)", "GT911 capacitive (I2C 0x5D / 0x14)"};
 static const char *const diyOpt7[] = {"None", "Power / sleep", "Menu next", "Menu previous", "Menu select", "Menu back", "Rover / Base switch", "Bluetooth mode switch", "Bluetooth pairing", "Firmware update (Web Config)", "Mark waypoint", "Restart tilt alignment", "Wi-Fi AP on/off", "Display backlight", "Restart base survey-in"};
 static const char *const diyOpt8[] = {"None", "Power / battery", "Bluetooth", "RTK fix", "Corrections (NTRIP / radio)", "Rover / Base mode", "Base broadcasting", "SD logging", "Wi-Fi", "Heartbeat", "Tilt"};
 static const char *const diyOpt9[] = {"None", "WS2812B", "SK6812", "APA102"};
@@ -66,7 +66,7 @@ static const DiyMenuItem diyMenuItems[] = {
     {"diyAccelScaleX", "Accelerometer scale X", 1, DIY_KIND_FLOAT, nullptr, 0},
     {"diyAccelScaleY", "Accelerometer scale Y", 1, DIY_KIND_FLOAT, nullptr, 0},
     {"diyAccelScaleZ", "Accelerometer scale Z", 1, DIY_KIND_FLOAT, nullptr, 0},
-    {"diyDisplayType", "Display", 2, DIY_KIND_SELECT, diyOpt4, 21},
+    {"diyDisplayType", "Display", 2, DIY_KIND_SELECT, diyOpt4, 22},
     {"diyDisplayRotation", "Rotation (0-3)", 2, DIY_KIND_NUMBER, nullptr, 0},
     {"diyDisplayI2cAddr", "I2C address (decimal, 0 = default)", 2, DIY_KIND_NUMBER, nullptr, 0},
     {"diyDisplayInvert", "Invert colours (IPS TFT)", 2, DIY_KIND_CHECK, nullptr, 0},
@@ -86,7 +86,7 @@ static const DiyMenuItem diyMenuItems[] = {
     {"diyPinLcdD6", "LCD 1602 parallel D6", 2, DIY_KIND_PIN, nullptr, 0},
     {"diyPinLcdD7", "LCD 1602 parallel D7", 2, DIY_KIND_PIN, nullptr, 0},
     {"diyDispBlActiveLow", "Backlight is active low", 2, DIY_KIND_CHECK, nullptr, 0},
-    {"diyTouchType", "Touch", 2, DIY_KIND_SELECT, diyOpt6, 4},
+    {"diyTouchType", "Touch", 2, DIY_KIND_SELECT, diyOpt6, 5},
     {"diyTouchI2cBus", "Touch I2C bus", 2, DIY_KIND_SELECT, diyOpt5, 2},
     {"diyPinTouchCs", "Touch CS (XPT2046)", 2, DIY_KIND_PIN, nullptr, 0},
     {"diyPinTouchIrq", "Touch IRQ", 2, DIY_KIND_PIN, nullptr, 0},
@@ -103,9 +103,12 @@ static const DiyMenuItem diyMenuItems[] = {
     {"diyBtnFunc2", "Button 3 function", 3, DIY_KIND_SELECT, diyOpt7, 15},
     {"diyPinBtn3", "Button 4", 3, DIY_KIND_PIN, nullptr, 0},
     {"diyBtnFunc3", "Button 4 function", 3, DIY_KIND_SELECT, diyOpt7, 15},
+    {"diyBtnActiveHighMask", "Buttons that read HIGH when pressed (bit mask, button 1 = 1)", 3, DIY_KIND_NUMBER, nullptr, 0},
+    {"diyBtnPullDownMask", "Buttons with the internal pull-down (bit mask)", 3, DIY_KIND_NUMBER, nullptr, 0},
     {"diyPinEncA", "Rotary encoder A (EC11)", 3, DIY_KIND_PIN, nullptr, 0},
     {"diyPinEncB", "Rotary encoder B", 3, DIY_KIND_PIN, nullptr, 0},
     {"diyPinEncBtn", "Rotary encoder push", 3, DIY_KIND_PIN, nullptr, 0},
+    {"diyKeypadI2cAddr", "I2C keypad address (decimal, 0 = GPIO keypad)", 3, DIY_KIND_NUMBER, nullptr, 0},
     {"diyPinKeyR0", "Keypad row 1", 3, DIY_KIND_PIN, nullptr, 0},
     {"diyPinKeyR1", "Keypad row 2", 3, DIY_KIND_PIN, nullptr, 0},
     {"diyPinKeyR2", "Keypad row 3", 3, DIY_KIND_PIN, nullptr, 0},
@@ -125,6 +128,7 @@ static const DiyMenuItem diyMenuItems[] = {
     {"diyPinLed3", "LED 4", 3, DIY_KIND_PIN, nullptr, 0},
     {"diyLedFunc3", "LED 4 function", 3, DIY_KIND_SELECT, diyOpt8, 11},
     {"diyLedActiveLowMask", "Active-low LEDs (bit mask, LED1 = 1)", 3, DIY_KIND_NUMBER, nullptr, 0},
+    {"diyPinBeeper", "Beeper / speaker (tone)", 3, DIY_KIND_PIN, nullptr, 0},
     {"diyStripType", "Addressable LED strip", 3, DIY_KIND_SELECT, diyOpt9, 4},
     {"diyPinStripData", "Strip data", 3, DIY_KIND_PIN, nullptr, 0},
     {"diyPinStripClk", "Strip clock (APA102)", 3, DIY_KIND_PIN, nullptr, 0},

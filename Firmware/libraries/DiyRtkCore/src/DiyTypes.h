@@ -108,6 +108,7 @@ typedef enum
     DIY_DISPLAY_LCD1602_I2C,          // HD44780 16x2 with PCF8574 backpack
     DIY_DISPLAY_LCD1602_PARALLEL,     // HD44780 16x2, 4-bit GPIO
     DIY_DISPLAY_EPD_213_HELTEC_V11,   // Heltec Wireless Paper V1.1+ panel (JD79656 / SSD1682 class)
+    DIY_DISPLAY_ST7796_320X480,       // SPI TFT 3.5" (CYD ESP32-3248S035)
     // Add new displays above this line
     DIY_DISPLAY_TYPE_MAX,
 } DIY_DISPLAY_TYPE_e;
@@ -134,6 +135,7 @@ static const char *const diyDisplayTypeNames[] = {
     "LCD 1602 I2C (PCF8574)",
     "LCD 1602 parallel 4-bit",
     "E-paper 2.13 in Heltec V1.1+",
+    "ST7796 320x480 SPI TFT (3.5 in CYD)",
 };
 static_assert(sizeof(diyDisplayTypeNames) / sizeof(diyDisplayTypeNames[0]) == DIY_DISPLAY_TYPE_MAX, "diyDisplayTypeNames");
 
@@ -143,9 +145,10 @@ typedef enum
     DIY_TOUCH_XPT2046, // Resistive, SPI (CYD)
     DIY_TOUCH_FT6336,  // Capacitive, I2C 0x38 (M5Stack, ES3C28P; FT5x06 family)
     DIY_TOUCH_CST816,  // Capacitive, I2C 0x15 (T-Display-S3 touch)
+    DIY_TOUCH_GT911,   // Capacitive, I2C 0x5D / 0x14 (CYD ESP32-3248S035C)
     DIY_TOUCH_TYPE_MAX,
 } DIY_TOUCH_TYPE_e;
-static const char *const diyTouchTypeNames[] = {"None", "XPT2046", "FT6336", "CST816"};
+static const char *const diyTouchTypeNames[] = {"None", "XPT2046", "FT6336", "CST816", "GT911"};
 static_assert(sizeof(diyTouchTypeNames) / sizeof(diyTouchTypeNames[0]) == DIY_TOUCH_TYPE_MAX, "diyTouchTypeNames");
 
 typedef enum
