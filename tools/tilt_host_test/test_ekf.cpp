@@ -1,5 +1,5 @@
-// Host simulation test for Firmware/RTK_Everywhere/src/DiyTilt/PoleTiltEkf.h
-// Build: g++ -O2 -std=c++17 -I../../Firmware/RTK_Everywhere/src/DiyTilt test_ekf.cpp -o test_ekf && ./test_ekf
+// Host simulation test for Firmware/libraries/DiyRtkCore/src/PoleTiltEkf.h
+// Build: g++ -O2 -std=c++17 -I../../Firmware/libraries/DiyRtkCore/src test_ekf.cpp -o test_ekf && ./test_ekf
 // Simulates a 2 m pole with the tip planted on a known mark, a cheap IMU (bias + noise) and 10 Hz RTK
 // with 1 cm noise. The pole is held still, rocked about two axes, then held at a steady tilt.
 // Pass: attitude-induced tip error < 2 cm and total horizontal tip error < 4 cm (includes 1 cm RTK noise)

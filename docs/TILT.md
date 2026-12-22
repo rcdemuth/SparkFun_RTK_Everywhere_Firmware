@@ -21,7 +21,7 @@ The ESP32 computes the pole-tip position and writes it into the GGA, GNS, RMC an
 |---|---|---|---|
 | **Receiver internal** (`diyImuType` 2) | Unicore **UM981S** board ($166-$223 on AliExpress, 2026-12-22) | Inside the UM981S | Commands from Unicore's UM981S Tilt Compensation Instructions R1.1. The firmware sends `CONFIG INS SLANTMEAS`, `CONFIG ANTENNADELTAHEN <pole>`, `SLANTSTATUSA 1` and `SLANTAPA ONCHANGED` at power-up and again whenever SLANTAPA stops. It splices the SLANTAPA tip position. |
 | **FMI IM19** (`diyImuType` 1) | IM19 module ($199.95 SparkFun breakout) | Inside the IM19 | Upstream Tilt.ino. Wire it as on the Torch / Facet FP: receiver second UART → IM19 UART2, IM19 UART1 → ESP32 IMU pins, PPS → IM19. |
-| **ESP32 EKF** (`diyImuType` 3-9) | Low-cost IMU: Hipnuc CH040/HI12, WitMotion HWT901B, ST ISM330DHCX / LSM6DSV16X, TDK ICM-42688-P, Yesense YIS130, BNO085 | RTK motion while rocking the pole; dual-antenna receivers; course over ground | New. `DiyTilt.ino` + `src/DiyTilt/PoleTiltEkf.h` |
+| **ESP32 EKF** (`diyImuType` 3-9) | Low-cost IMU: Hipnuc CH040/HI12, WitMotion HWT901B, ST ISM330DHCX / LSM6DSV16X, TDK ICM-42688-P, Yesense YIS130, BNO085 | RTK motion while rocking the pole; dual-antenna receivers; course over ground | New. `DiyTilt.ino` + `Firmware/libraries/DiyRtkCore/src/PoleTiltEkf.h` |
 
 ## The ESP32 EKF
 

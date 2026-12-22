@@ -29,7 +29,7 @@ These are the files to watch when merging the next release. Every change is wrap
 
 | File | Change |
 |---|---|
-| `RTK_Everywhere.ino` | Includes `Board_Profiles.h`, `DIY.h`, `src/DiyTilt/*.h`, `GNSS_Generic.h`. `DISABLE_*` guards around optional features. OTA CSV URL now points at this fork. Calls `diyApplySettings()` after `loadSettingsPartial()`. |
+| `RTK_Everywhere.ino` | Includes `Board_Profiles.h`, `DIY.h`, `<DiyRtkCore.h>` (Firmware/libraries/DiyRtkCore), `GNSS_Generic.h`. `DISABLE_*` guards around optional features. OTA CSV URL now points at this fork. Calls `diyApplySettings()` after `loadSettingsPartial()`. |
 | `settings.h` | `RTK_DIY = 8` variant, housing and product rows; `diy*` settings and table rows; `present.imu_diy`, `online.imu_diy` |
 | `Begin.ino` | DIY identify, `beginBoard()` branch, GNSS baud, optional I2C on DIY |
 | `GNSS.h`, `GNSS.ino` | `GNSS_RECEIVER_GENERIC = 6` (after UNKNOWN, so stored values keep their meaning). UM98x and generic detection entries. DIY detection path. |

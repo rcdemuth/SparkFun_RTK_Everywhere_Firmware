@@ -6,7 +6,7 @@
   Bynav manuals (see docs/hardware/GNSS_PROTOCOLS.md §9). The working implementations are:
     UM981S tilt            DiyTilt.ino (CONFIG INS SLANTMEAS / SLANTAPA, Unicore UM981S R1.2)
     ComNav / Bynav         GNSS_Generic.ino (documented LOG / SAVECONFIG commands), no pole tilt mode
-    Low-cost IMU tilt      DiyTilt.ino + src/DiyTilt/PoleTiltEkf.h
+    Low-cost IMU tilt      DiyTilt.ino + Firmware/libraries/DiyRtkCore/src/PoleTiltEkf.h
 =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=*/
 
 #include "GNSS_Tilt_Integrated.h"

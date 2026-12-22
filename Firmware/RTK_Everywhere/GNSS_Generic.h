@@ -33,6 +33,14 @@ class GNSS_Generic : public GNSS_None
     bool runSetupScript();
 
   public:
+    void sendAsciiPublic(const char *line)
+    {
+        sendAscii(line);
+    }
+    void sendBinaryPublic(const uint8_t *data, size_t length)
+    {
+        sendBinary(data, length);
+    }
     GNSS_Generic(uint8_t type) : GNSS_None(), _type(type)
     {
     }

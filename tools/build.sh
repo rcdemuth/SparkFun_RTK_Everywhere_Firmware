@@ -57,6 +57,7 @@ for target in "$@"; do
   for d in $defines; do flags="$flags $d"; done
   arduino-cli compile --fqbn "$fqbn" \
     ${JOBS:+--jobs "$JOBS"} \
+    --library "$ROOT/Firmware/libraries/DiyRtkCore" \
     --build-path "$ROOT/build/.cache/$name" \
     --build-property "build.partitions=$partitions" \
     --build-property "upload.maximum_size=$maxsize" \

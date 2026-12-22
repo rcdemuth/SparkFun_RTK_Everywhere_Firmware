@@ -1,4 +1,4 @@
-// Host tests for src/DiyTilt/ImuParsers.h using the documented example frames.
+// Host tests for DiyRtkCore/src/ImuParsers.h using the documented example frames.
 #include "ImuParsers.h"
 #include <cmath>
 #include <cstdio>
