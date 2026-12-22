@@ -139,6 +139,8 @@ jobs:
             git worktree add --detach ../fb
             (cd ../fb && git checkout --orphan fb && git rm -rf -q . && printf '# OTA firmware for rcdemuth/SparkFun_RTK_Everywhere_Firmware\n\nWritten by .github/workflows/release.yml. Do not edit by hand.\n' > README.md)
           fi
+          # The branch mirrors the latest release: OTA CSVs only point at the newest binaries
+          rm -rf ../fb/soc ../fb/variants
           cp -r out/branch/. ../fb/
           cd ../fb
           git add -A
